@@ -1,74 +1,134 @@
-﻿[
-    {
-        "step":  "ForwardEdges",
-        "seconds":  83.99,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "ForwardEdges-decode",
-        "seconds":  2.36,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "R",
-        "seconds":  181.31,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "R-decode",
-        "seconds":  3.07,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "SnapshotReads",
-        "seconds":  338.18,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "SnapshotReads-decode",
-        "seconds":  2.3,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "KStruct",
-        "seconds":  88.72,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "KStruct-decode",
-        "seconds":  2.63,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "Structure",
-        "seconds":  83.8,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "Structure-decode",
-        "seconds":  3.15,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "Omega",
-        "seconds":  64.1,
-        "timed_out":  false,
-        "exit_code":  0
-    },
-    {
-        "step":  "Omega-decode",
-        "seconds":  3.11,
-        "timed_out":  false,
-        "exit_code":  0
-    }
+[
+  {
+    "step": "ForwardEdges",
+    "seconds": 83.99,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "ForwardEdges-decode",
+    "seconds": 2.36,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "R",
+    "seconds": 181.31,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "R-decode",
+    "seconds": 3.07,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "SnapshotReads",
+    "seconds": 338.18,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "SnapshotReads-decode",
+    "seconds": 2.3,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "KStruct",
+    "seconds": 88.72,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "KStruct-decode",
+    "seconds": 2.63,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "Structure",
+    "seconds": 83.8,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "Structure-decode",
+    "seconds": 3.15,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "Omega",
+    "seconds": 64.1,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "step": "Omega-decode",
+    "seconds": 3.11,
+    "timed_out": false,
+    "exit_code": 0
+  },
+  {
+    "seconds": 9033.84,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "W"
+  },
+  {
+    "seconds": 2.05,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "W-decode"
+  },
+  {
+    "seconds": 12353.88,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "K"
+  },
+  {
+    "seconds": 1.36,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "K-decode"
+  },
+  {
+    "seconds": 5121.13,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "StoreFlow"
+  },
+  {
+    "seconds": 1.14,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "StoreFlow-decode"
+  },
+  {
+    "seconds": 48.92,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "ReadPaths"
+  },
+  {
+    "seconds": 2.37,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "ReadPaths-decode"
+  },
+  {
+    "seconds": 51.07,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "WritePaths"
+  },
+  {
+    "seconds": 1.55,
+    "timed_out": false,
+    "exit_code": 0,
+    "step": "WritePaths-decode"
+  }
 ]

@@ -1,8 +1,10 @@
 {
   "started_utc": "2026-11-29T07:13:08.2593525Z",
   "database": "D:\\hdb",
-  "evaluator_launcher_pid": 11032,
+  "evaluator_launcher_pid": 25760,
+  "failed_queries": [],
   "language": "python",
+  "finished_utc": "2026-11-29T14:58:05.6847418Z",
   "queries": [
     "ForwardEdges",
     "R",
@@ -16,9 +18,9 @@
     "ReadPaths",
     "WritePaths"
   ],
-  "state": "running",
+  "state": "complete",
   "runner_pid": 24604,
   "resumed_utc": "2026-11-29T07:34:27.7457760Z",
-  "current_query": "W",
+  "current_query": "aggregate",
   "query_timeout_seconds": 18000
 }
