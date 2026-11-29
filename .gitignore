@@ -28,3 +28,6 @@ __pycache__/
 /results/hermes_v2/ReadPaths.csv
 /results/hermes_v3/ReadPaths.csv
 /results/hermes_v3_full/ReadPaths.csv
+
+/results/**/runner.lock
+/results/hermes_v4/ReadPaths.csv

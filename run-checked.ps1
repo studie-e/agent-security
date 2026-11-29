@@ -3,19 +3,18 @@ param(
  [Parameter(Mandatory=$true)][string]$Database,
  [Parameter(Mandatory=$true)][string]$Out,
  [int]$Ram=6000, [int]$Threads=2, [int]$QuerySeconds=1200,
- [string[]]$Queries=@()
+ [string[]]$Queries=@(), [switch]$Resume
 )
 $ErrorActionPreference='Stop'
 $Repo=$PSScriptRoot
 $Db=(Resolve-Path -LiteralPath $Database).Path
-if(Test-Path (Join-Path $Out 'run-status.json')){throw 'Choose a fresh output directory.'}
+if ($Resume -and $Queries.Count) { throw 'Resume uses the original query list.' }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Output=(Resolve-Path -LiteralPath $Out).Path
 $Pack=Join-Path $Output 'query-pack'
-New-Item -ItemType Directory -Force $Pack | Out-Null
-$SourcePack=if($Language -eq 'python'){'core'}else{'core-js'}
-Get-ChildItem (Join-Path $Repo $SourcePack) -File | Where-Object Extension -In '.ql','.qll','.yml' | Copy-Item -Destination $Pack
-Copy-Item (Join-Path $Repo 'aggregate_safe.py') $Output
+$statusFile=Join-Path $Output 'run-status.json'
+$metricsFile=Join-Path $Output 'metrics.json'
+$hashFile=Join-Path $Output 'query-hashes.json'
 $Cli=Join-Path $Repo 'codeql/codeql.exe'
 $Python='C:\Users\OS\AppData\Local\Programs\Python\Python312\python.exe'
 if(!$Queries.Count){
@@ -23,6 +22,44 @@ if(!$Queries.Count){
 }
 $State=@{state='running';language=$Language;database=$Db;started_utc=[DateTime]::UtcNow.ToString('o');queries=$Queries;current_query='initializing';runner_pid=$PID;query_timeout_seconds=$QuerySeconds}
 $Metrics=@()
+$decoded=@{}
+# The OS releases this directory-specific lock when a runner exits unexpectedly.
+$lock=[IO.File]::Open((Join-Path $Output 'runner.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+try {
+if ($Resume) {
+ $prior=Get-Content -LiteralPath $statusFile -Raw | ConvertFrom-Json
+ if ($prior.state -eq 'complete' -or $prior.language -ne $Language -or $prior.database -ne $Db) {
+   throw 'Resume requires an unfinished run with the same language and database.'
+ }
+ foreach ($recordedPid in @($prior.runner_pid,$prior.evaluator_launcher_pid)) {
+   if ($recordedPid -and (Get-Process -Id $recordedPid -ErrorAction SilentlyContinue)) {
+     throw "Recorded process $recordedPid is still present. Verify its identity before resuming."
+   }
+ }
+ $manifest=Get-Content -LiteralPath $hashFile -Raw | ConvertFrom-Json
+ $files=@(Get-ChildItem -LiteralPath $Pack -File | Where-Object Extension -In '.ql','.qll','.yml')
+ if ($files.Count -ne $manifest.Count) { throw 'Frozen query pack file count changed.' }
+ foreach ($item in $manifest) {
+   $file=Join-Path $Pack ([IO.Path]::GetFileName($item.Path))
+   if ((Get-FileHash -LiteralPath $file).Hash -ne $item.Hash) { throw "Frozen file changed: $file" }
+ }
+ if (Test-Path -LiteralPath $metricsFile) {
+   $priorMetrics=Get-Content -LiteralPath $metricsFile -Raw | ConvertFrom-Json
+   $Metrics=@($priorMetrics)
+ }
+ foreach ($metric in $Metrics) { $decoded[$metric.step]=$metric.exit_code }
+ $Queries=@($prior.queries)
+ $State.queries=$Queries
+ $State.started_utc=$prior.started_utc
+ $State.resumed_utc=[DateTime]::UtcNow.ToString('o')
+} else {
+ if (Test-Path -LiteralPath $statusFile) { throw 'Choose a fresh output directory or use -Resume.' }
+ New-Item -ItemType Directory -Force $Pack | Out-Null
+ $SourcePack=if($Language -eq 'python'){'core'}else{'core-js'}
+ Get-ChildItem (Join-Path $Repo $SourcePack) -File | Where-Object Extension -In '.ql','.qll','.yml' | Copy-Item -Destination $Pack
+ Copy-Item (Join-Path $Repo 'aggregate_safe.py') $Output
+ Get-ChildItem $Pack -File | Get-FileHash -Algorithm SHA256 | Select-Object Path,Hash | ConvertTo-Json | Set-Content $hashFile -Encoding UTF8
+}
 function Save-State {
  $tmp=Join-Path $Output 'run-status.json.tmp'
  $State | ConvertTo-Json -Depth 6 | Set-Content $tmp -Encoding UTF8
@@ -45,9 +82,10 @@ function Invoke-Bounded([string[]]$Arguments,[string]$Label){
 }
 try {
  Save-State
- Get-ChildItem $Pack -File | Get-FileHash -Algorithm SHA256 | Select-Object Path,Hash | ConvertTo-Json | Set-Content (Join-Path $Output 'query-hashes.json') -Encoding UTF8
  $Failed=@()
  foreach($q in $Queries){
+   if ($Resume -and $decoded.ContainsKey("$q-decode") -and $decoded["$q-decode"] -eq 0 -and
+       $decoded[$q] -eq 0 -and (Test-Path -LiteralPath (Join-Path $Output "$q.csv") -PathType Leaf)) { continue }
    $State.current_query=$q;Save-State
    Write-Host "$(Get-Date -Format o) $Language $q (budget ${QuerySeconds}s)"
    $bqrs=Join-Path $Output "$q.bqrs"
@@ -70,3 +108,4 @@ finally {
  if($State.state -eq 'running'){$State.state='interrupted'}
  $State.finished_utc=[DateTime]::UtcNow.ToString('o');Save-State
 }
+} finally { $lock.Dispose() }

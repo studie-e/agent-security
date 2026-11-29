@@ -1,0 +1,65 @@
+{
+  "language": "python",
+  "status": "partial-evidence",
+  "analysis_confidence": "partial",
+  "missing_queries": [],
+  "Delta": null,
+  "Gamma": null,
+  "Omega": null,
+  "Lambda": null,
+  "Lambda_prime": null,
+  "memory_stores": [
+    "vector:coll:docs"
+  ],
+  "store_identity_level": "static keys only; runtime identity and scope not proven",
+  "observed_delete_matches": [],
+  "n_writes": 2,
+  "n_unique_write_sites": 2,
+  "n_memory_writes": 2,
+  "n_reads": 2,
+  "n_reads_to_llm": 1,
+  "n_compression_candidates": 1,
+  "n_delete_candidates": 0,
+  "cross_store_flows": [],
+  "limitations": [
+    "No path found is not proof of absence. Unknown is not safe or zero.",
+    "Static-key matches are candidates, not runtime consumes or same-object proof.",
+    "Channels, auth, prompt role, filtering and deletion coverage are not fully verified.",
+    "No whole-agent architecture or risk score is inferred from incomplete observations.",
+    "Counts are CSV rows and unique sink keys, not independent mechanisms or vulnerabilities."
+  ],
+  "W": [
+    {
+      "l": "doc_agent.py:149",
+      "fn": "save_to_memory",
+      "k_i": "-",
+      "sources": "-",
+      "tau_i": "0",
+      "phi_i": "1",
+      "phi_why": "-",
+      "beta": "vector",
+      "sigma": "replace",
+      "alpha_i": "0",
+      "store": "coll:docs",
+      "memory": 1,
+      "Lambda_i": null,
+      "Lambda_prime_i": null
+    },
+    {
+      "l": "doc_agent.py:158",
+      "fn": "save_to_memory",
+      "k_i": "-",
+      "sources": "-",
+      "tau_i": "0",
+      "phi_i": "1",
+      "phi_why": "-",
+      "beta": "vector",
+      "sigma": "replace",
+      "alpha_i": "0",
+      "store": "coll:docs",
+      "memory": 1,
+      "Lambda_i": null,
+      "Lambda_prime_i": null
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+"l","fn","iota_k","rho_k","delta_k","to_llm","beta","store","unfiltered_to_llm"
+"doc_agent.py:236","qa_mode","other","semantic","unknown",1,"vector","coll:docs",1
+"doc_agent.py:317","main","continuous","scan","unknown",0,"file","var:f",0

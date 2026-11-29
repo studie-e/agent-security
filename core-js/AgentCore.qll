@@ -133,14 +133,19 @@ module ReadConfig implements DataFlow::ConfigSig {
   }
 }
 module ReadFlow = TaintTracking::Global<ReadConfig>;
+/** Only these key constructors carry a known file or database path. */
+bindingset[key]
+predicate resolvedStoreKey(string key) {
+  key.matches("lit:%") or key.matches("db:lit:%:table:%")
+}
 // Separate sink families so read-to-model queries do not build write-path relations.
 // Restrict StoreFlow taint to resolved static keys to prevent combinatorial explosion on large codebases.
 module ReadWriteConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node n) {
-    exists(Read r | n = r.value() and not r.key().matches("unresolved:%"))
+    exists(Read r | n = r.value() and resolvedStoreKey(r.key()))
   }
   predicate isSink(DataFlow::Node n) {
-    exists(Write w | n = w.data() and not w.key().matches("unresolved:%"))
+    exists(Write w | n = w.data() and resolvedStoreKey(w.key()))
   }
 }
 module ReadWriteFlow = TaintTracking::Global<ReadWriteConfig>;

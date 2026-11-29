@@ -1,0 +1,19 @@
+{
+  "agent": "ResearchAgent",
+  "at": "2026-11-29T14:36:15+07:00",
+  "row_counts": {
+    "W": 3,
+    "K": 0,
+    "KStruct": 0,
+    "R": 12,
+    "Omega": 4,
+    "StoreFlow": 6,
+    "ReadPaths": 9,
+    "WritePaths": 2,
+    "SnapshotReads": 0
+  },
+  "conclusion": "Static candidates only; semantic and runtime correctness not established.",
+  "issues": [
+    "ResearchAgent informed the rules; DocAgent was reserved for independent evaluation. Neither has a reference DOCX."
+  ]
+}

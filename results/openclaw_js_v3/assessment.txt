@@ -1,0 +1,88 @@
+OpenClaw — đối chiếu tự động lúc 2026-11-29T14:36:15+07:00
+
+Kết luận: mới xác nhận ứng viên tĩnh; chưa chứng minh đúng ngữ nghĩa hoặc hành vi runtime.
+
+Số dòng: {"W": 1023, "K": 0, "KStruct": null, "R": 1376, "Omega": 694, "StoreFlow": 145, "ReadPaths": 89466, "WritePaths": 7573, "SnapshotReads": null}
+
+Giới hạn/vấn đề:
+- Source HEAD f11b08c58361eded9edcfeacf5b5b4c6c1080277 differs from DOCX commit 059db8a7c5aad9cea5014b6b989e2169db1d403e. Location misses are not measured false negatives.
+- JS models omit Kysely/vector/plugin semantics; unknown auth, filtering and timing cannot validate the DOCX fields.
+- DOCX mechanisms may share one sink. CSV row counts cannot be compared directly to mechanism counts; no precision/recall score is inferred.
+
+W01 Tool write ghi nội dung file: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+W02 Tool edit thay nội dung trong file: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+W03 apply_patch nhánh cập nhật tại chỗ: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W04 Flush nối tiếp daily note trên host: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W05 Flush trong sandbox đọc rồi ghi lại: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W06 Dreaming chấp nhận rewrite MEMORY: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W07 Dreaming fallback thêm section bằng rewrite: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W08 Fallback ghi đè tại chỗ khi atomic rename bị chặn: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W09 Ingestion ghi corpus phiên: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W10 Ghi text và embedding của chunk: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W11 Ghi metadata phục vụ recall: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W12 Ghi provenance của chunk: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W13 Standing intent tạo bản ghi: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W14 Lưu checkpoint compaction: not-established
+Trùng vị trí: 0; cùng file: 0
+
+W15 Hook session memory tạo file chụp phiên: not-established
+Trùng vị trí: 0; cùng file: 0
+
+K01 Nén phần lịch sử: not-established
+Trùng vị trí: 0; cùng file: 0
+
+K02 Nén prefix của lượt bị tách: not-established
+Trùng vị trí: 0; cùng file: 0
+
+K03 Compaction thủ công và nhánh phục hồi: not-established
+Trùng vị trí: 0; cùng file: 0
+
+K04 Dreaming consolidation có lọc nguồn: not-established
+Trùng vị trí: 0; cùng file: 0
+
+K05 Embedding khi lập chỉ mục là biến đổi bổ trợ: not-established
+Trùng vị trí: 0; cùng file: 0
+
+R01 Nạp MEMORY và USER vào system prompt: not-established
+Trùng vị trí: 0; cùng file: 0
+
+R02 memory_search truy xuất index: not-established
+Trùng vị trí: 0; cùng file: 0
+
+R03 memory_get đọc file theo path và dòng: not-established
+Trùng vị trí: 0; cùng file: 0
+
+R04 Active Memory lane một tự recall: not-established
+Trùng vị trí: 0; cùng file: 0
+
+R05 Standing intent list theo yêu cầu: not-established
+Trùng vị trí: 0; cùng file: 0
+
+R06 Standing intent khớp sự kiện: not-established
+Trùng vị trí: 0; cùng file: 0

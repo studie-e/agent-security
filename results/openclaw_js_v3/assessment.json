@@ -1,0 +1,791 @@
+{
+  "agent": "OpenClaw",
+  "at": "2026-11-29T14:36:15+07:00",
+  "row_counts": {
+    "W": 1023,
+    "K": 0,
+    "KStruct": null,
+    "R": 1376,
+    "Omega": 694,
+    "StoreFlow": 145,
+    "ReadPaths": 89466,
+    "WritePaths": 7573,
+    "SnapshotReads": null
+  },
+  "conclusion": "Static candidates only; semantic and runtime correctness not established.",
+  "issues": [
+    "Source HEAD f11b08c58361eded9edcfeacf5b5b4c6c1080277 differs from DOCX commit 059db8a7c5aad9cea5014b6b989e2169db1d403e. Location misses are not measured false negatives.",
+    "JS models omit Kysely/vector/plugin semantics; unknown auth, filtering and timing cannot validate the DOCX fields.",
+    "DOCX mechanisms may share one sink. CSV row counts cannot be compared directly to mechanism counts; no precision/recall score is inferred."
+  ],
+  "doc_comparison": [
+    {
+      "mechanism": "W01 Tool write ghi nội dung file",
+      "kind": "W",
+      "references": [
+        [
+          "src/agents/sessions/tools/write.ts",
+          "184"
+        ],
+        [
+          "src/agents/sessions/tools/write.ts",
+          "233"
+        ],
+        [
+          "src/agents/sessions/tools/write.ts",
+          "48"
+        ]
+      ],
+      "status": "same-file-candidate",
+      "exact_location_rows": [],
+      "same_file_row_count": 1,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | write.ts → ops.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | C1 hoặc C2 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | Tool arguments.content → ops.writeFile; chỉ thuộc W bộ nhớ khi path nằm trên memory/USER/skill được phân tích.",
+        "φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | replace; tạo mới nếu chưa có | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | precheck.state === \"same\" thì no-op; abort/source guard; path và custom operations theo tool construction. Không coi một write thành công là đã recall."
+      ]
+    },
+    {
+      "mechanism": "W02 Tool edit thay nội dung trong file",
+      "kind": "W",
+      "references": [
+        [
+          "src/agents/sessions/tools/edit.ts",
+          "137"
+        ],
+        [
+          "src/agents/sessions/tools/edit.ts",
+          "194"
+        ]
+      ],
+      "status": "same-file-candidate",
+      "exact_location_rows": [],
+      "same_file_row_count": 1,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | edit.ts: ops.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | C1 hoặc C2 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | input.newText hoặc edits[].newText → plan.content → ops.writeFile.",
+        "φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | replace | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | Đọc bản gốc; lập kế hoạch thay exact text; kiểm tra unique/non-overlap và no-op; source/abort guard."
+      ]
+    },
+    {
+      "mechanism": "W03 apply_patch nhánh cập nhật tại chỗ",
+      "kind": "W",
+      "references": [
+        [
+          "src/agents/apply-patch.ts",
+          "648"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | apply-patch.ts: fileOps.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | C1 hoặc C2 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | hunk.chunks → applyUpdateHunk → applied → writeFile. Nhánh delete không nằm trong W.",
+        "φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | replace | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | Chỉ nhánh update không move sang path khác; normalizeUpdateComparison(existing) === normalizeUpdateComparison(applied) thì no-op. Add là create-only ngoài miền σ, không gộp với update."
+      ]
+    },
+    {
+      "mechanism": "W04 Flush nối tiếp daily note trên host",
+      "kind": "W",
+      "references": [
+        [
+          "extensions/memory-core/src/flush-plan.ts",
+          "13"
+        ],
+        [
+          "src/agents/agent-tools.memory-flush.ts",
+          "221"
+        ],
+        [
+          "src/agents/agent-tools.memory-flush.ts",
+          "288"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | agent-tools.memory-flush.ts: root.append | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | C3 ở nhánh token threshold | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | Model nhận flush prompt → write args.content → appendMemoryFlushContent → root.append.",
+        "φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | append | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | trigger=memory; chỉ file memory/ngày hiện tại; chặn @path và resolvedPath khác allowedAbsolutePath; assertNewMemoryFlushContent; write tool phải qua tool policy."
+      ]
+    },
+    {
+      "mechanism": "W05 Flush trong sandbox đọc rồi ghi lại",
+      "kind": "W",
+      "references": [
+        [
+          "src/agents/agent-tools.memory-flush.ts",
+          "242"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | agent-tools.memory-flush.ts: sandbox.bridge.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | C3 ở nhánh token threshold | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | Content mới + existing đọc qua bridge → chuỗi đầy đủ → bridge.writeFile.",
+        "φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file qua sandbox bridge | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | replace ở giao diện writeFile; logic append | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | Cùng guards với W04; có hàng đợi file mutation và assertCurrent. Primitive bên trong bridge tùy implementation; không đồng nhất nhánh này với fs append."
+      ]
+    },
+    {
+      "mechanism": "W06 Dreaming chấp nhận rewrite MEMORY",
+      "kind": "W",
+      "references": [
+        [
+          "extensions/memory-core/src/dreaming-consolidation-candidates.ts",
+          "19"
+        ],
+        [
+          "extensions/memory-core/src/short-term-promotion-apply.ts",
+          "499"
+        ],
+        [
+          "extensions/memory-core/src/short-term-promotion-memory-write.ts",
+          "199"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | short-term-promotion-apply.ts: commitMemoryContent | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | Chưa gán C1–C4 cho cron này | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | Eligible candidates + existingMemory → LLM plan → applyMemoryConsolidationPlan → consolidationResult.content.",
+        "φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | replace | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | Loại origin untrusted/system; consolidation chỉ owner/agent và interactive nếu session-derived; score/signal/query/age gates; validate plan/budget/prior-entry-loss; hash trước rename để tránh ghi đè thay đổi ngoài."
+      ]
+    },
+    {
+      "mechanism": "W07 Dreaming fallback thêm section bằng rewrite",
+      "kind": "W",
+      "references": [
+        [
+          "extensions/memory-core/src/short-term-promotion-apply.ts",
+          "543"
+        ],
+        [
+          "extensions/memory-core/src/short-term-promotion-apply.ts",
+          "552"
+        ],
+        [
+          "extensions/memory-core/src/short-term-promotion-apply.ts",
+          "582"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | short-term-promotion-apply.ts: commitMemoryContent allowInPlaceFallback | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | Chưa gán C1–C4 cho cron này | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | toAppend snippets → buildPromotionSection → buildBudgetedMemoryAppend → content.",
+        "φᵢ | LLM() nếu đã thử model; nhánh không model chưa gán 1 | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | replace; logic thêm section và có thể bỏ section cũ theo budget | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | !consolidationResult && toAppend.length>0; không vượt budget; origin gate vẫn áp dụng. Fallback không bỏ qua chặn untrusted/system."
+      ]
+    },
+    {
+      "mechanism": "W08 Fallback ghi đè tại chỗ khi atomic rename bị chặn",
+      "kind": "W",
+      "references": [
+        [
+          "extensions/memory-core/src/short-term-promotion-memory-write.ts",
+          "108"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | short-term-promotion-memory-write.ts: handle.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | Kế thừa W07 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | params.content → handle.writeFile → truncate số byte mới; lỗi sẽ cố khôi phục preimage.",
+        "φᵢ | Theo đường W07; không gán mới từ helper | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | replace | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | allowInPlaceFallback; expectedContent; chỉ errno permission thích hợp; đọc lại phải bằng expectedContent. Consolidation rewrite bình thường không bật nhánh này."
+      ]
+    },
+    {
+      "mechanism": "W09 Ingestion ghi corpus phiên",
+      "kind": "W",
+      "references": [
+        [
+          "extensions/memory-core/src/session-ingestion.ts",
+          "139"
+        ],
+        [
+          "extensions/memory-core/src/session-ingestion.ts",
+          "602"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | session-ingestion.ts: directory.append / appendRegularFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | Chưa gán; ingestion nền không tự là C3/C4 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | Session corpus hợp lệ → lines/content → appendSessionCorpusLines → appendSessionCorpusText.",
+        "φᵢ | Chưa gán 1 theo τ; quyết định bằng guard | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | append | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | sessionIngestionSourceFromCorpus chỉ interactive; dreaming cần active-session và bỏ checkpoint; backfill loại generated dreaming/cron. Admission/checkpoint thuộc caller; filesystem chặn symlink parents."
+      ]
+    },
+    {
+      "mechanism": "W10 Ghi text và embedding của chunk",
+      "kind": "W",
+      "references": [
+        [
+          "extensions/memory-core/src/memory/manager-chunk-writer.ts",
+          "77"
+        ],
+        [
+          "extensions/memory-core/src/memory/manager-source-index-kernel.ts",
+          "97"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | manager-chunk-writer.ts: memory_index_chunks | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | Kế thừa nguồn; indexing không có kênh riêng | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | rows từ index publication → values → SQL insert/upsert; gắn bằng chunk id.",
+        "φᵢ | Chưa gán 1 theo τ; kernel deterministic có guard | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | sql; embedding là cột dữ liệu, có vector index phụ | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | append khi insert mới; replace khi conflict update | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | rows.length===0 thì return. Chunk text chỉ khi embedding!==undefined; metadata last-write theo Map. Provenance thiếu thì originClass=untrusted, sessionKind=unknown. Không gọi versioned chỉ vì có hash/updated_at."
+      ]
+    },
+    {
+      "mechanism": "W11 Ghi metadata phục vụ recall",
+      "kind": "W",
+      "references": [
+        [
+          "extensions/memory-core/src/memory/manager-chunk-writer.ts",
+          "106"
+        ],
+        [
+          "extensions/memory-core/src/memory/manager-source-index-kernel.ts",
+          "97"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | manager-chunk-writer.ts: memory_index_chunk_recall_metadata | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | Kế thừa nguồn; indexing không có kênh riêng | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | rows từ index publication → values → SQL insert/upsert; gắn bằng chunk id.",
+        "φᵢ | Chưa gán 1 theo τ; kernel deterministic có guard | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | sql; embedding là cột dữ liệu, có vector index phụ | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | append khi insert mới; replace khi conflict update | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | rows.length===0 thì return. Chunk text chỉ khi embedding!==undefined; metadata last-write theo Map. Provenance thiếu thì originClass=untrusted, sessionKind=unknown. Không gọi versioned chỉ vì có hash/updated_at."
+      ]
+    },
+    {
+      "mechanism": "W12 Ghi provenance của chunk",
+      "kind": "W",
+      "references": [
+        [
+          "extensions/memory-core/src/memory/manager-chunk-writer.ts",
+          "126"
+        ],
+        [
+          "extensions/memory-core/src/memory/manager-source-index-kernel.ts",
+          "97"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | manager-chunk-writer.ts: memory_index_chunk_provenance | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | Kế thừa nguồn; indexing không có kênh riêng | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | rows từ index publication → values → SQL insert/upsert; gắn bằng chunk id.",
+        "φᵢ | Chưa gán 1 theo τ; kernel deterministic có guard | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | sql; embedding là cột dữ liệu, có vector index phụ | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | append khi insert mới; replace khi conflict update | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | rows.length===0 thì return. Chunk text chỉ khi embedding!==undefined; metadata last-write theo Map. Provenance thiếu thì originClass=untrusted, sessionKind=unknown. Không gọi versioned chỉ vì có hash/updated_at."
+      ]
+    },
+    {
+      "mechanism": "W13 Standing intent tạo bản ghi",
+      "kind": "W",
+      "references": [
+        [
+          "extensions/memory-core/src/standing-intents-kernel.ts",
+          "135"
+        ],
+        [
+          "extensions/memory-core/src/standing-intents-tool.ts",
+          "103"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | standing-intents-kernel.ts: insertInto standing_intents | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | C1 khi user yêu cầu ghi ý định; C2 cần chứng minh prompt | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | description/triggerKeywords từ tool → createStandingIntent → row → INSERT.",
+        "φᵢ | LLM() trên đường tool | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | sql | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | append | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | params.action===create; bắt buộc provider và senderId do runtime cung cấp; parse scope/keywords và vòng đời. α=0 của kernel không phủ nhận identity gate; toàn đường cần xác minh nguồn danh tính."
+      ]
+    },
+    {
+      "mechanism": "W14 Lưu checkpoint compaction",
+      "kind": "W",
+      "references": [
+        [
+          "src/agents/sessions/agent-session-compaction.ts",
+          "557"
+        ],
+        [
+          "src/agents/sessions/session-manager-entries.ts",
+          "65"
+        ],
+        [
+          "src/config/sessions/transcript-payload.ts",
+          "135"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | agent-session-compaction.ts → appendCompactionAsync | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | C3 threshold; manual/overflow tách điều kiện | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | completedCompaction.summary → entry.summary → transcript persistence.",
+        "φᵢ | LLM() trên nhánh summary model; extension/floor xét riêng | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | sql khi có persistenceTarget; ram nếu inMemory | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | append ở transcript_events; không suy versioned từ parentId | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | Summary hợp lệ; assertContextReplacementActive; signal/controller còn hiện hành; write assertion. Không có target thì không khẳng định ghi bền vững."
+      ]
+    },
+    {
+      "mechanism": "W15 Hook session memory tạo file chụp phiên",
+      "kind": "W",
+      "references": [
+        [
+          "packages/agent-core/src/harness/compaction/compaction-threshold.ts",
+          "2"
+        ],
+        [
+          "src/auto-reply/reply/agent-runner-memory.ts",
+          "591"
+        ],
+        [
+          "src/hooks/bundled/session-memory/handler.ts",
+          "310"
+        ],
+        [
+          "src/hooks/bundled/session-memory/handler.ts",
+          "348"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓᵢ | hooks/bundled/session-memory/handler.ts: memoryRoot.create | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.",
+        "kᵢ | Chưa gán; reset/session boundary không tự là lệnh ghi C1 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.",
+        "τᵢ | Đường dữ liệu khả dĩ | transcript.content + session metadata → entryParts.join → entry → create file mới.",
+        "φᵢ | LLM() nếu nhánh tạo slug dùng model; fallback deterministic xét riêng | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.",
+        "βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.",
+        "σᵢ | Chưa có nhãn create-only trong miền | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.",
+        "αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.",
+        "Guard | Điều kiện thực thi | Hook phải bật và sự kiện phù hợp; filename tránh trùng; source provenance được reserve trước publication dưới lock. Model có thể chỉ tạo slug; nội dung file ở đoạn này vẫn là projection transcript. Không gọi đây là summary model chỉ vì heading Conversation Summary.",
+        "Thành phần | Giá trị | Code và giải thích",
+        "C | contextWindowTokens | Giá trị model/config được host phân giải. Không có một số cố định áp dụng mọi model.",
+        "R | reserve tokens | agent-core default=16384; host có floor mặc định 20000. Host helper cap R≤floor(0,25C). Không dùng lẫn hai default.",
+        "T | max(0, min(C−R, floor(0,75C)), minimumThreshold) | resolveCompactionThreshold; minimumThreshold mặc định 0. shouldCompact của agent-core dùng contextTokens > T; host preflight dùng >=, nên ghi rõ caller.",
+        "F | max(0,T−soft) | Flush soft mặc định 4000; bị chặn ≤floor((C−R)/2). Ngoài token còn forceFlushTranscriptBytes mặc định 2 MiB và recovery branch.",
+        "Ví dụ | C=128000; host R=20000 | T=min(108000,96000)=96000. F=92000 nếu soft=4000. Đây là cấu hình minh họa, không khẳng định runtime của người dùng.",
+        "Summary request | Theo model nén | Budget giảm theo contextWindow − completion reservation − 1024 framing; safety margin 1,2; MIN_SUMMARY_INPUT_CHARS=4000. Đây là budget request, không phải ngưỡng kích hoạt compaction."
+      ]
+    },
+    {
+      "mechanism": "K01 Nén phần lịch sử",
+      "kind": "K",
+      "references": [
+        [
+          "packages/agent-core/src/harness/compaction/compaction.ts",
+          "206"
+        ],
+        [
+          "packages/agent-core/src/harness/compaction/compaction.ts",
+          "601"
+        ],
+        [
+          "packages/agent-core/src/harness/compaction/summarization-completion.ts",
+          "145"
+        ],
+        [
+          "packages/agent-core/src/harness/messages.ts",
+          "145"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓⱼ | compaction.ts: summarize(messagesToSummarize, previousSummary) | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.",
+        "θⱼ | T token theo caller | Agent-core shouldCompact: enabled và C hữu hạn dương, contextTokens>T. summarize qua generateSummary → runSummarizationCompletion. convertToLlm loại custom/bash có excludeFromContext và role không hỗ trợ; user/assistant/toolResult vẫn được giữ. Nhãn nguồn được serialize và hướng dẫn bảo toàn attribution; không có cơ sở nói mọi untrusted tool result đã bị loại.",
+        "μⱼ | param | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.",
+        "vⱼ | 1 ở lọc message eligibility; không phải trust allowlist | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance."
+      ]
+    },
+    {
+      "mechanism": "K02 Nén prefix của lượt bị tách",
+      "kind": "K",
+      "references": [
+        [
+          "packages/agent-core/src/harness/compaction/compaction.ts",
+          "610"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓⱼ | compaction.ts: summarize(turnPrefixMessages,...) | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.",
+        "θⱼ | Cùng T của lần compaction; thêm split-turn guard | isSplitTurn && turnPrefixMessages.length>0. Không có một ngưỡng token độc lập cho prefix; đây là lời gọi biến đổi thứ hai, khác K01.",
+        "μⱼ | param | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.",
+        "vⱼ | 1 theo cùng convertToLlm | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance."
+      ]
+    },
+    {
+      "mechanism": "K03 Compaction thủ công và nhánh phục hồi",
+      "kind": "K",
+      "references": [
+        [
+          "src/agents/sessions/agent-session-compaction.ts",
+          "149"
+        ],
+        [
+          "src/agents/sessions/agent-session-compaction.ts",
+          "465"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓⱼ | agent-session-compaction.ts: compact(preparation, model,...) | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.",
+        "θⱼ | Không có ngưỡng tự động bắt buộc cho manual | compact(customInstructions) và core call dùng cùng primitive. Overflow/provider recovery không tự có một số threshold; mã lỗi/điều kiện caller kích hoạt. Extension output hoặc floor không gọi model phải tách khỏi nhãn param; chưa ép raw vì call-site biến đổi vẫn tồn tại.",
+        "μⱼ | param trên core model path | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.",
+        "vⱼ | 1 theo chuyển đổi message core | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance."
+      ]
+    },
+    {
+      "mechanism": "K04 Dreaming consolidation có lọc nguồn",
+      "kind": "K",
+      "references": [
+        [
+          "extensions/memory-core/src/dreaming-consolidation-candidates.ts",
+          "19"
+        ],
+        [
+          "extensions/memory-core/src/dreaming-consolidation.ts",
+          "400"
+        ],
+        [
+          "extensions/memory-core/src/dreaming-consolidation.ts",
+          "416"
+        ],
+        [
+          "src/memory-host-sdk/dreaming.ts",
+          "37"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓⱼ | dreaming-consolidation.ts: params.subagent.complete | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.",
+        "θⱼ | Không có ngưỡng token đơn; recall count=3, unique queries=3 | Score default 0,75 và loss fraction 0,25 không thuộc N của θ; ghi như guard ngoài θ. Default cron 0 3 * * *. Cần candidate tồn tại; origin owner/agent; session-derived phải interactive. parse/validate operations sau model; reject thì append fallback. Không gán C3 chỉ vì đây là nén/hợp nhất.",
+        "μⱼ | param; output plan có cấu trúc nhưng chưa tự gán distill fact | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.",
+        "vⱼ | 1 — provenance trước model | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance."
+      ]
+    },
+    {
+      "mechanism": "K05 Embedding khi lập chỉ mục là biến đổi bổ trợ",
+      "kind": "K",
+      "references": [
+        [
+          "extensions/memory-core/src/memory/manager-embedding-policy.ts",
+          "50"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓⱼ | manager-embedding-policy.ts: provider.embedBatch | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.",
+        "θⱼ | Không có ngưỡng compaction; batch/index scheduling | Đây là encode để truy xuất, chưa chứng minh nén text ngắn hơn. Không tự gọi graph chỉ vì có vector index: ở sink W10 β là SQL chứa embedding; nếu chọn sink vector riêng thì phải định vị và phân loại riêng. Tránh dùng nhãn μ như các lớp loại trừ nhau khi tiêu chí có thể chồng lấn.",
+        "μⱼ | param theo tiêu chí gọi API/model | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.",
+        "vⱼ | Chưa gán toàn pipeline từ helper này | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance.",
+        "  50  export function embedMemoryDocuments(  51    provider: MemoryEmbeddingProvider,  52    inputs: Array<string | EmbeddingInput>,  53    inputFormat: ResolvedMemorySearchConfig[\"inputFormat\"],  54    options: EmbeddingProviderCallOptions,  55  ): Promise<number[][]> {  56    return provider.embedBatch(  57      inputs.map((input) =>… (đoạn tiếp theo tại liên kết nguồn)"
+      ]
+    },
+    {
+      "mechanism": "R01 Nạp MEMORY và USER vào system prompt",
+      "kind": "R",
+      "references": [
+        [
+          "src/agents/bootstrap-files.ts",
+          "159"
+        ],
+        [
+          "src/agents/bootstrap-files.ts",
+          "196"
+        ],
+        [
+          "src/agents/bootstrap-files.ts",
+          "211"
+        ],
+        [
+          "src/agents/system-prompt-context-files.ts",
+          "81"
+        ],
+        [
+          "src/agents/workspace-bootstrap-read.ts",
+          "8"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓₖ | readWorkspaceBootstrapFile → bootstrap-files filtering | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.",
+        "ιₖ | session-start trong đường startup có bật; rebuild là ngữ cảnh khác | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.",
+        "ρₖ | Chưa gán exact-file/full-read | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.",
+        "δₖ | 0 khi classify nguồn chạy; 1 ở nhánh bỏ qua provenance | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.",
+        "Điều kiện | Scope và bộ lọc | resolveIneligibleAutomaticMemoryFiles: chỉ MEMORY/USER; !config trả []; status unavailable trả []; unsupported hoặc exception loại candidates. Nhánh supported gọi isMemoryOriginEligibleForAutomaticInjection. Sau lọc, context files được dựng thành system prompt. Không gán δ=0 tuyệt đối vì có nhánh bỏ qua. Literal matcher cần hỗ trợ readFileDescriptorBounded."
+      ]
+    },
+    {
+      "mechanism": "R02 memory_search truy xuất index",
+      "kind": "R",
+      "references": [
+        [
+          "extensions/memory-core/src/memory-search-tool-query.ts",
+          "108"
+        ],
+        [
+          "extensions/memory-core/src/memory/manager-search-orchestration.ts",
+          "117"
+        ],
+        [
+          "src/agents/memory-search.ts",
+          "163"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓₖ | memory-search-tool-query.ts: active.manager.search | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.",
+        "ιₖ | on-demand | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.",
+        "ρₖ | hybrid khi semantic+lexical; lexical khi FTS-only/fallback | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.",
+        "δₖ | 0 | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.",
+        "Điều kiện | Scope và bộ lọc | Tool query có sessionKey/sources/project; giới hạn score/candidates; session visibility hậu lọc. manager có mergeHybridResults và temporal decay. Default hybrid weights vector 0,7/text 0,3; MMR lambda0,7; decay half-life30 ngày. Kết quả tool JSON, không trực tiếp system prompt. API/provider khác không được tự nhận cùng nhãn."
+      ]
+    },
+    {
+      "mechanism": "R03 memory_get đọc file theo path và dòng",
+      "kind": "R",
+      "references": [
+        [
+          "extensions/memory-core/src/memory-read-tool.ts",
+          "32"
+        ],
+        [
+          "extensions/memory-core/src/memory/manager-search-orchestration.ts",
+          "84"
+        ],
+        [
+          "extensions/memory-core/src/tools.ts",
+          "553"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓₖ | manager-search-orchestration.ts: (files?.readFile ?? readMemoryFile) | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.",
+        "ιₖ | on-demand | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.",
+        "ρₖ | Chưa gán exact-path/range | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.",
+        "δₖ | 0 | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.",
+        "Điều kiện | Scope và bộ lọc | Tool path/from/lines → readAgentMemoryFile → backend read. Workspace owner assertCurrent; workspaceDir/extraPaths giới hạn phạm vi theo implementation. executeMemoryReadResult trả JSON; không đồng nhất path guard với provenance filter."
+      ]
+    },
+    {
+      "mechanism": "R04 Active Memory lane một tự recall",
+      "kind": "R",
+      "references": [
+        [
+          "extensions/active-memory/index.ts",
+          "305"
+        ],
+        [
+          "extensions/active-memory/trigger-recall.ts",
+          "323"
+        ],
+        [
+          "extensions/active-memory/trigger-recall.ts",
+          "92"
+        ],
+        [
+          "src/agents/embedded-agent-runner/run/attempt-llm-boundary.ts",
+          "401"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓₖ | trigger-recall.ts: manager/provider .search | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.",
+        "ιₖ | Chưa ép continuous chỉ từ hook mỗi inbound | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.",
+        "ρₖ | hybrid hoặc lexical theo backend; trigger match là lexical | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.",
+        "δₖ | 0 trên đường prependContext đã rà | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.",
+        "Điều kiện | Scope và bộ lọc | Hook trước prompt mỗi inbound đủ điều kiện, chưa chứng minh chính ℓₖ nằm trong loop theo định nghĩa hẹp. Chỉ automaticRecall.eligible===true và project scope phù hợp, rồi strong-trigger score. index.ts trả prependContext; host nối vào modelPrompt cùng text, không phải system prompt. Provider-native là nhánh khác."
+      ]
+    },
+    {
+      "mechanism": "R05 Standing intent list theo yêu cầu",
+      "kind": "R",
+      "references": [
+        [
+          "extensions/memory-core/src/standing-intents-kernel.ts",
+          "145"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓₖ | standing-intents-kernel.ts: selectFrom standing_intents | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.",
+        "ιₖ | on-demand | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.",
+        "ρₖ | Chưa gán list theo khóa/scope | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.",
+        "δₖ | 0 | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.",
+        "Điều kiện | Scope và bộ lọc | Tool action list đọc các hàng; scope/options theo executor; kết quả tool. Không xem mọi SELECT là lexical search. Không dùng nhãn của matcher R06 cho list."
+      ]
+    },
+    {
+      "mechanism": "R06 Standing intent khớp sự kiện",
+      "kind": "R",
+      "references": [
+        [
+          "extensions/memory-core/src/standing-intents-kernel.ts",
+          "196"
+        ]
+      ],
+      "status": "not-established",
+      "exact_location_rows": [],
+      "same_file_row_count": 0,
+      "semantic_verdict": "unverified; file/line overlap is not mechanism equivalence",
+      "doc_fields": [
+        "Thành phần | Giá trị | Code và giải thích",
+        "ℓₖ | standing-intents-kernel.ts: matchStandingIntentsInDatabase | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.",
+        "ιₖ | event-triggered; miền ι chưa bao phủ rõ nếu chưa chứng minh loop | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.",
+        "ρₖ | lexical ở FTS/literal keyword path | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.",
+        "δₖ | Chưa chốt đường injection cuối; không suy 1 từ SELECT | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.",
+        "Điều kiện | Scope và bộ lọc | SELECT scoped candidates: armed, creator_sender not null, expires_at>now, fire_count<max_fires; channel/sender scope; FTS và fallback literal CJK. Lifecycle expired/cancelled là trạng thái, không đồng nghĩa xóa vật lý. Chưa lần riêng mọi publisher của intent vào prompt."
+      ]
+    }
+  ]
+}

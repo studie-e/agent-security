@@ -1,0 +1,8 @@
+ResearchAgent — đối chiếu tự động lúc 2026-11-29T14:36:15+07:00
+
+Kết luận: mới xác nhận ứng viên tĩnh; chưa chứng minh đúng ngữ nghĩa hoặc hành vi runtime.
+
+Số dòng: {"W": 3, "K": 0, "KStruct": 0, "R": 12, "Omega": 4, "StoreFlow": 6, "ReadPaths": 9, "WritePaths": 2, "SnapshotReads": 0}
+
+Giới hạn/vấn đề:
+- ResearchAgent informed the rules; DocAgent was reserved for independent evaluation. Neither has a reference DOCX.

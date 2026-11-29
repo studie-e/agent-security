@@ -1,0 +1,122 @@
+﻿[
+    {
+        "step":  "Structure",
+        "seconds":  83.28,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "Structure-decode",
+        "seconds":  2.85,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "KStruct",
+        "seconds":  92.14,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "KStruct-decode",
+        "seconds":  2.36,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "Omega",
+        "seconds":  79.61,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "Omega-decode",
+        "seconds":  3.06,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R",
+        "seconds":  42.64,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R-decode",
+        "seconds":  3.25,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "SnapshotReads",
+        "seconds":  123.28,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "SnapshotReads-decode",
+        "seconds":  3.1,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "W",
+        "seconds":  121.31,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "W-decode",
+        "seconds":  2.95,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "K",
+        "seconds":  130.76,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "K-decode",
+        "seconds":  2.1,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "StoreFlow",
+        "seconds":  130.75,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "StoreFlow-decode",
+        "seconds":  2.96,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ReadPaths",
+        "seconds":  80.07,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ReadPaths-decode",
+        "seconds":  2.34,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "WritePaths",
+        "seconds":  82.5,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "WritePaths-decode",
+        "seconds":  2.08,
+        "timed_out":  false,
+        "exit_code":  0
+    }
+]

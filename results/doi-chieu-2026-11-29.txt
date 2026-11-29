@@ -1,0 +1,17 @@
+Đối chiếu kết quả CodeQL ngày 29/11/2026
+
+DocAgent — kiểm tra độc lập, hoàn tất 10/10 query
+Giữ nguyên bộ query Python đã dùng với ResearchAgent trong suốt lượt chạy. Trong doc_agent.py, hai lời gọi COL.upsert ở dòng 149 và 158 ghi các đoạn tài liệu và bản tóm tắt vào cùng collection docs. W nhận ra cả hai. R nhận ra COL.query ở dòng 236. Mã nguồn ghép các đoạn truy hồi thành context, truyền vào ask và gọi Gemini ở dòng 82. CSV đánh dấu đúng to_llm=1 và A.json ghép đúng hai lần ghi với kho vector:coll:docs.
+R có 2 dòng, trong đó 1 dòng tới LLM. Dòng đọc file được quy lên main ở dòng 317 và có to_llm=0. Trong mã nguồn, process_file đọc tài liệu, chia đoạn rồi gửi nội dung đi tóm tắt. Query nhận ra summarize_chunk ở dòng 272. Bước tổng hợp tiếp theo qua synthesize ở dòng 274 chưa xuất hiện trong K. R và ReadPaths đều gán lần đọc Chroma là other vì xét điểm gọi qa_mode từ main. Structure ghi continuous vì lần đọc thực tế nằm trong vòng hỏi đáp. Hai cách phân loại này cần thống nhất trước khi báo cáo thời điểm đọc. Phép thử xác nhận một đường đọc bộ nhớ tới Gemini trên agent độc lập, chưa đủ để tính độ chính xác cho toàn công cụ.
+
+OpenClaw — hoàn tất 8/8 query gốc, chạy lại riêng StoreFlow trên cùng database
+Bản v3 có 1.023 dòng ghi, 1.376 dòng đọc, 0 dòng đọc nối tới LLM, 0 ứng viên nén và 694 dòng thao tác xóa. Đối chiếu vị trí với 26 cơ chế trong DOCX cho 2 cơ chế có ứng viên cùng file và 0 cơ chế trùng đúng vị trí. Mã nguồn của database và tài liệu khác commit nên các con số này chỉ dùng để định vị phần cần rà soát.
+Bản v3 có 145 dòng StoreFlow. Cả 145 dòng đều có đầu đọc hoặc đầu ghi mang khóa SQLite chưa xác định. Sau khi yêu cầu đường dẫn kho xác định ở cả hai đầu, query trả 0 dòng. Trên bộ kiểm thử độc lập với OpenClaw, cả hai luồng từ file đã biết sang file và SQLite đã biết vẫn khớp kết quả trước sửa. Kết quả 0 của lượt mới chỉ nói rằng query chưa chứng minh được luồng thỏa điều kiện. Báo cáo dùng A.json của v3 cho các số liệu toàn bộ agent. A.json trong thư mục chạy riêng một query có trạng thái incomplete.
+
+ResearchAgent — hoàn tất 10/10 query
+Có 3 vị trí ghi, 12 dòng đọc, 2 dòng đọc nối tới LLM, 0 ứng viên nén và 4 dòng thao tác xóa. A.json xác định được một kho vector:coll:agent_memory với một lần ghi liên kết được. Agent này đã được dùng khi phát triển quy tắc.
+
+Hermes v4 — số liệu từng query đã giải mã tại thời điểm khôi phục
+KStruct ghi 230 dòng. Hai trường hợp 2.5 và 2.6 trong DOCX khớp cả vị trí lẫn nhãn. turn_overflow.py:154 mang trigger:overflow, conversation_compression_manual.py:129 mang manual. Không dòng theta_j nào chứa mã 401, 404, 429 hoặc 503. Còn 19 dòng có nhãn time. R ghi 1.600 dòng đọc và chưa nối được dòng nào đến LLM. ForwardEdges có 7 cạnh nhưng thiếu đích build_system_prompt. SnapshotReads có 21 dòng, với giới hạn phân tích chưa phân biệt từng instance. Lượt chạy đã khôi phục ở W, sau 6/11 query giải mã thành công. Trạng thái hiện hành nằm trong results/hermes_v4/run-status.json.
+
+Các số đếm trên là dòng CSV, trừ chỗ ghi rõ vị trí ghi hoặc cơ chế được đối chiếu trong DOCX. Chưa đủ bằng chứng để gán điểm rủi ro toàn agent.

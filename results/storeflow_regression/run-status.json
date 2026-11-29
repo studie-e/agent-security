@@ -1,0 +1,17 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-29T07:20:37.5007677Z",
+    "evaluator_launcher_pid":  34388,
+    "state":  "complete",
+    "queries":  [
+                    "StoreFlow"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js-fixture-v2\\db",
+    "language":  "javascript",
+    "started_utc":  "2026-11-29T07:17:19.2983174Z",
+    "current_query":  "aggregate",
+    "runner_pid":  8636,
+    "query_timeout_seconds":  900
+}

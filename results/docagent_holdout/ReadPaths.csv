@@ -1,0 +1,4 @@
+"read_at","beta","store","root","root_call","operation","iota_k","rho_k","via"
+"doc_agent.py:236","vector","coll:docs","main","doc_agent.py:292","qa_mode","other","semantic","codeql"
+"doc_agent.py:236","vector","coll:docs","main","doc_agent.py:331","qa_mode","other","semantic","codeql"
+"doc_agent.py:317","file","var:f","main","doc_agent.py:317","main","continuous","scan",""

@@ -10,7 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'results/monitor'
-RUNS = {'Hermes': 'hermes_v3_full', 'OpenClaw': 'openclaw_js', 'ResearchAgent': 'researchagent_v1'}
+RUNS = {'Hermes': 'hermes_v4', 'OpenClaw': 'openclaw_js_v3', 'ResearchAgent': 'researchagent_v2',
+        'DocAgent': 'docagent_holdout'}
 TZ = timezone(timedelta(hours=7))
 
 def now():
@@ -25,10 +26,8 @@ def read_json(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 def rows(path):
-    if not path.exists():
-        return []
     with path.open(encoding='utf-8-sig', newline='') as f:
-        return list(csv.DictReader(f))
+        yield from csv.DictReader(f)
 
 def sections(name):
     path = OUT / (name + '_WKRA.txt')
@@ -48,8 +47,25 @@ def sections(name):
     return [b for b in blocks if any(x.startswith('ℓ') for x in b['text'])]
 
 def assess(name, folder):
-    data = {q: rows(folder / (q + '.csv')) for q in ['W','K','KStruct','R','Omega','StoreFlow','ReadPaths','WritePaths','SnapshotReads']}
-    result = {'agent':name, 'at':now(), 'row_counts':{q:len(v) for q,v in data.items()},
+    data = {'W': [], 'K': [], 'R': []}
+    counts = {}
+    expected = {}
+    for query in ['W','K','KStruct','R','Omega','StoreFlow','ReadPaths','WritePaths','SnapshotReads']:
+        path = folder / (query + '.csv')
+        if not path.is_file():
+            counts[query] = None
+        elif query in data:
+            data[query] = list(rows(path))
+            counts[query] = len(data[query])
+        elif name == 'Hermes' and query == 'ReadPaths':
+            counts[query] = 0
+            for row in rows(path):
+                counts[query] += 1
+                key = (row['read_at'], row['beta'], row['store'], row['rho_k'])
+                expected.setdefault(key, set()).update(row['iota_k'].split('+'))
+        else:
+            counts[query] = sum(1 for _ in rows(path))
+    result = {'agent':name, 'at':now(), 'row_counts':counts,
               'conclusion':'Static candidates only; semantic and runtime correctness not established.', 'issues':[]}
     a = read_json(folder/'A.json')
     if name != 'OpenClaw' and a.get('Lambda') is not None:
@@ -63,13 +79,19 @@ def assess(name, folder):
         result['http_threshold_candidates'] = bad
         for filename in ['turn_overflow.py','conversation_compression_manual.py']:
             result[filename] = [r for r in data['K'] if filename in r.get('l','')]
-        expected = {}
-        for r in data['ReadPaths']:
-            loc = r.get('read_at', r.get('l',''))
-            expected.setdefault(loc,set()).update(r.get('iota_k','').split('+'))
-        result['iota_consistency_mismatches'] = [r for r in data['R'] if r.get('l') in expected and set(r.get('iota_k','').split('+')) != expected[r['l']]]
-    if name == 'ResearchAgent':
-        result['issues'].append('No ResearchAgent-specific DOCX exists. This is a held-out coverage report, not a ground-truth accuracy score; rules were not tuned to this agent.')
+        if counts['R'] is not None and counts['ReadPaths'] is not None:
+            mismatches = []
+            without_path = 0
+            for row in data['R']:
+                key = (row['l'], row['beta'], row['store'], row['rho_k'])
+                if key not in expected:
+                    without_path += 1
+                if set(row['iota_k'].split('+')) != expected.get(key, {'other'}):
+                    mismatches.append(row)
+            result['reads_without_path'] = without_path
+            result['iota_consistency_mismatches'] = mismatches
+    if name in ('ResearchAgent', 'DocAgent'):
+        result['issues'].append('ResearchAgent informed the rules; DocAgent was reserved for independent evaluation. Neither has a reference DOCX.')
     else:
         comparison = []
         for block in sections(name):
@@ -78,13 +100,12 @@ def assess(name, folder):
             hits, exact = [], []
             for row in pool:
                 loc = row.get('l','').replace('\\','/')
-                for file, line in refs:
-                    source, _, number = loc.rpartition(':')
-                    if source == file or source.endswith('/'+file):
-                        hits.append(row)
-                        if number == line:
-                            exact.append(row)
-                        break
+                source, _, number = loc.rpartition(':')
+                lines = {line for file, line in refs if source == file or source.endswith('/'+file)}
+                if lines:
+                    hits.append(row)
+                    if number in lines:
+                        exact.append(row)
             comparison.append({'mechanism':block['title'], 'kind':block['kind'], 'references':refs,
                 'status':'location-candidate' if exact else 'same-file-candidate' if hits else 'not-established',
                 'exact_location_rows':exact, 'same_file_row_count':len(hits),
@@ -92,12 +113,12 @@ def assess(name, folder):
                 'doc_fields':[x for x in block['text'] if ' | ' in x]})
         result['doc_comparison'] = comparison
         result['issues'].append('DOCX mechanisms may share one sink. CSV row counts cannot be compared directly to mechanism counts; no precision/recall score is inferred.')
-    write(OUT/(name+'-assessment.json'), json.dumps(result,ensure_ascii=False,indent=2))
+    write(folder/'assessment.json', json.dumps(result,ensure_ascii=False,indent=2))
     text = [f'{name} — đối chiếu tự động lúc {now()}', '', 'Kết luận: mới xác nhận ứng viên tĩnh; chưa chứng minh đúng ngữ nghĩa hoặc hành vi runtime.', '', 'Số dòng: '+json.dumps(result['row_counts']), '', 'Giới hạn/vấn đề:']
     text += ['- '+v for v in result['issues']]
     for item in result.get('doc_comparison',[]):
         text += ['', item['mechanism']+': '+item['status'], 'Trùng vị trí: '+str(len(item['exact_location_rows']))+'; cùng file: '+str(item['same_file_row_count'])]
-    write(OUT/(name+'-assessment.txt'), '\n'.join(text)+'\n')
+    write(folder/'assessment.txt', '\n'.join(text)+'\n')
     return result
 
 def snapshot():
@@ -133,14 +154,14 @@ def main(once=False):
         snap=snapshot()
         for name,state in snap['runs'].items():
             signature=state.get('finished_utc')
-            if state.get('state')=='complete' and assessed.get(name)!=signature:
+            if state.get('state') in ('complete','partial') and assessed.get(name)!=signature:
                 try:
                     assess(name,ROOT/'results'/RUNS[name])
                     assessed[name]=signature
                     print(now(),name,'assessment saved',flush=True)
                 except Exception as exc:
                     state['assessment_error']=str(exc)
-        terminal=all(s.get('state') in ['complete','failed'] for s in snap['runs'].values())
+        terminal=all(s.get('state') in ['complete','partial','failed','interrupted'] for s in snap['runs'].values())
         signature=tuple((n,s.get('state'),s.get('current_query')) for n,s in snap['runs'].items())
         if time.monotonic()>=next_hour or once or terminal or signature!=previous:
             snap['next_update']=None if terminal or once else (datetime.now(TZ)+timedelta(hours=1)).isoformat(timespec='seconds')

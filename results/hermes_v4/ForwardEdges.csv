@@ -1,0 +1,8 @@
+"call_at","target_file","target","via"
+"agent/client_lifecycle.py:296","agent/agent_runtime_helpers.py","create_openai_client","literal-forwarder"
+"agent/client_lifecycle.py:318","agent/agent_runtime_helpers.py","create_openai_client","literal-forwarder"
+"agent/client_lifecycle.py:465","agent/agent_runtime_helpers.py","create_openai_client","literal-forwarder"
+"agent/session_persistence.py:604","agent/agent_runtime_helpers.py","convert_to_trajectory_format","literal-forwarder"
+"run_agent.py:697","agent/agent_runtime_helpers.py","strip_think_blocks","literal-forwarder"
+"run_agent.py:747","agent/agent_runtime_helpers.py","strip_think_blocks","literal-forwarder"
+"run_agent.py:1331","agent/tool_executor.py","execute_tool_calls_sequential","literal-forwarder"

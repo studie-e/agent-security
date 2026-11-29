@@ -1,0 +1,24 @@
+{
+  "started_utc": "2026-11-29T07:13:08.2593525Z",
+  "database": "D:\\hdb",
+  "evaluator_launcher_pid": 11032,
+  "language": "python",
+  "queries": [
+    "ForwardEdges",
+    "R",
+    "SnapshotReads",
+    "KStruct",
+    "Structure",
+    "Omega",
+    "W",
+    "K",
+    "StoreFlow",
+    "ReadPaths",
+    "WritePaths"
+  ],
+  "state": "running",
+  "runner_pid": 24604,
+  "resumed_utc": "2026-11-29T07:34:27.7457760Z",
+  "current_query": "W",
+  "query_timeout_seconds": 18000
+}

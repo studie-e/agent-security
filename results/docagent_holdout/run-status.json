@@ -1,0 +1,26 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-29T07:30:32.4679819Z",
+    "evaluator_launcher_pid":  5836,
+    "state":  "complete",
+    "queries":  [
+                    "Structure",
+                    "KStruct",
+                    "Omega",
+                    "R",
+                    "SnapshotReads",
+                    "W",
+                    "K",
+                    "StoreFlow",
+                    "ReadPaths",
+                    "WritePaths"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\docagent-db",
+    "language":  "python",
+    "started_utc":  "2026-11-29T07:13:57.3827459Z",
+    "current_query":  "aggregate",
+    "runner_pid":  29004,
+    "query_timeout_seconds":  1200
+}

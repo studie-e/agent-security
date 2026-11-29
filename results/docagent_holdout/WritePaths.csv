@@ -1,0 +1,3 @@
+"write_at","store","root","root_call","operation","via","selector","in_loop"
+"doc_agent.py:149","coll:docs","main","doc_agent.py:317","process_file","codeql","",1
+"doc_agent.py:158","coll:docs","main","doc_agent.py:317","process_file","codeql","",1

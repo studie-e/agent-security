@@ -10,7 +10,7 @@ module ModelOutputConfig implements DataFlow::ConfigSig {
     exists(Llm l | n = l or n = l.(API::CallNode).getReturn().getPromised().asSource())
   }
   predicate isSink(DataFlow::Node n) {
-    exists(Write w | n = w.data() and not w.key().matches("unresolved:%"))
+    exists(Write w | n = w.data() and resolvedStoreKey(w.key()))
   }
 }
 module ModelOutputFlow = TaintTracking::Global<ModelOutputConfig>;
@@ -18,19 +18,22 @@ module ModelOutputFlow = TaintTracking::Global<ModelOutputConfig>;
 from string fromStore, string toStore, string flowKind, string readAt, string writeAt
 where
   // Memory loop: read store -> write store
-  exists(Read r, Write w |
+  exists(Read r, Write w, string readKey, string writeKey |
+    readKey = r.key() and resolvedStoreKey(readKey) and
+    writeKey = w.key() and resolvedStoreKey(writeKey) and
     ReadWriteFlow::flow(r.value(), w.data()) and
-    fromStore = r.backend() + ":" + r.key() and
-    toStore = w.backend() + ":" + w.key() and
+    fromStore = r.backend() + ":" + readKey and
+    toStore = w.backend() + ":" + writeKey and
     readAt = location(r) and writeAt = location(w) and
     flowKind = "memory->write"
   )
   or
   // LLM output -> write store
-  exists(Write w, DataFlow::Node src |
+  exists(Write w, DataFlow::Node src, string writeKey |
+    writeKey = w.key() and resolvedStoreKey(writeKey) and
     ModelOutputConfig::isSource(src) and ModelOutputFlow::flow(src, w.data()) and
     fromStore = "llm:output" and
-    toStore = w.backend() + ":" + w.key() and
+    toStore = w.backend() + ":" + writeKey and
     readAt = "llm" and writeAt = location(w) and
     flowKind = "llm->write"
   )
