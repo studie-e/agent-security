@@ -1,0 +1,81 @@
+{
+  "K_old": 157,
+  "K_new": 230,
+  "http_codes": 0,
+  "time_old": 112,
+  "time_new": 20,
+  "target_rows": [
+    {
+      "l": "agent/turn_overflow.py:154",
+      "fn": "compress",
+      "callee": "_compress_context",
+      "labels": "trigger=overflow",
+      "nested": "1",
+      "theta_j": "4096",
+      "mu_j": "llm+rule+summary"
+    },
+    {
+      "l": "agent/turn_overflow.py:191",
+      "fn": "compress_scored_by_tokens",
+      "callee": "compress",
+      "labels": "",
+      "nested": "1",
+      "theta_j": "inf",
+      "mu_j": "llm+rule+summary"
+    },
+    {
+      "l": "agent/turn_overflow.py:244",
+      "fn": "_recover_payload_too_large",
+      "callee": "compress",
+      "labels": "",
+      "nested": "0",
+      "theta_j": "inf",
+      "mu_j": "llm+rule+summary"
+    },
+    {
+      "l": "agent/turn_overflow.py:304",
+      "fn": "_clamp_output_cap",
+      "callee": "compress_scored_by_tokens",
+      "labels": "",
+      "nested": "0",
+      "theta_j": "inf",
+      "mu_j": "llm+rule+summary"
+    },
+    {
+      "l": "agent/turn_overflow.py:431",
+      "fn": "_recover_context_length",
+      "callee": "compress_scored_by_tokens",
+      "labels": "",
+      "nested": "0",
+      "theta_j": "inf",
+      "mu_j": "llm+rule+summary"
+    },
+    {
+      "l": "agent/conversation_compression_manual.py:129",
+      "fn": "compress_now",
+      "callee": "_compress_context",
+      "labels": "",
+      "nested": "1",
+      "theta_j": "manual",
+      "mu_j": "llm+rule+summary"
+    }
+  ],
+  "read_paths": 2329885,
+  "contexts": {
+    "other": 1925530,
+    "session-start": 57459,
+    "continuous": 204427,
+    "on-demand": 56333,
+    "rebuild": 86136
+  },
+  "first_edge_via": {
+    "": 178,
+    "codeql": 2141497,
+    "unique-name": 179748,
+    "attr-assign+unique-name": 3370,
+    "annotation+unique-name": 438,
+    "self+unique-name": 2549,
+    "self": 421,
+    "attr-assign": 1684
+  }
+}

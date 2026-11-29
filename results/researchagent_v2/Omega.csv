@@ -1,0 +1,5 @@
+"l","fn","beta","store","how_deleted","reachable"
+"agent/embedding.py:50","_init_collection","vector","coll:agent_memory","physical",1
+"agent/embedding.py:77","clear","vector","coll:agent_memory","physical",1
+"agent/memory.py:103","cleanup_old_sessions","file","var:log_file","physical",0
+"agent/memory.py:103","cleanup_old_sessions","file","unresolved:glob:agent/memory.py:99","physical",0

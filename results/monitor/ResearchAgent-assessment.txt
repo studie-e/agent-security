@@ -1,0 +1,9 @@
+ResearchAgent — đối chiếu tự động lúc 2026-11-27T02:44:57+07:00
+
+Kết luận: mới xác nhận ứng viên tĩnh; chưa chứng minh đúng ngữ nghĩa hoặc hành vi runtime.
+
+Số dòng: {"W": 2, "K": 0, "KStruct": 0, "R": 7, "Omega": 2, "StoreFlow": 2, "ReadPaths": 6, "WritePaths": 1, "SnapshotReads": 3}
+
+Giới hạn/vấn đề:
+- aggregate.py computes Lambda, but the DOCX does not define an agreed whole-agent score. Do not treat it as validated risk.
+- No ResearchAgent-specific DOCX exists. This is a held-out coverage report, not a ground-truth accuracy score; rules were not tuned to this agent.

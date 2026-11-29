@@ -1,0 +1,110 @@
+﻿[
+    {
+        "step":  "Structure",
+        "seconds":  103.26,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "Structure-decode",
+        "seconds":  0.97,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "WStruct",
+        "seconds":  59.68,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "WStruct-decode",
+        "seconds":  1.14,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "K",
+        "seconds":  59.37,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "K-decode",
+        "seconds":  1.25,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "Omega",
+        "seconds":  57.88,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "Omega-decode",
+        "seconds":  1.2,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R",
+        "seconds":  156.02,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R-decode",
+        "seconds":  0.94,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "StoreFlow",
+        "seconds":  64.39,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "StoreFlow-decode",
+        "seconds":  0.95,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ReadPaths",
+        "seconds":  49.56,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ReadPaths-decode",
+        "seconds":  0.95,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "WritePaths",
+        "seconds":  49.44,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "WritePaths-decode",
+        "seconds":  0.92,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "W",
+        "seconds":  72.84,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "W-decode",
+        "seconds":  1,
+        "timed_out":  false,
+        "exit_code":  0
+    }
+]

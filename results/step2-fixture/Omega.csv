@@ -1,0 +1,4 @@
+"l","fn","beta","store","how_deleted","reachable"
+"fixture.py:20","forget","vector","coll:facts","physical",0
+"fixture.py:23","forget_positional","vector","coll:facts","physical",0
+"fixture.py:54","prune","file","unresolved:glob:fixture.py:53","physical",0

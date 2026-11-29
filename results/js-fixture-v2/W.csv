@@ -1,0 +1,4 @@
+"l","fn","k_i","sources","tau_i","phi_i","phi_why","beta","sigma","alpha_i","store"
+"agent.ts:9","run","unknown","unknown","unknown","unknown","unmodeled","file","replace","unknown","lit:memory.txt"
+"agent.ts:12","run","unknown","unknown","unknown","unknown","unmodeled","file","replace","unknown","lit:copy.txt"
+"agent.ts:15","run","unknown","unknown","unknown","unknown","unmodeled","sql","unknown","unknown","db:lit:facts.db:table:facts"

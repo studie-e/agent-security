@@ -1,0 +1,26 @@
+﻿[
+    {
+        "step":  "ForwardEdges",
+        "seconds":  51.67,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ForwardEdges-decode",
+        "seconds":  1.08,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R",
+        "seconds":  77.47,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R-decode",
+        "seconds":  0.98,
+        "timed_out":  false,
+        "exit_code":  0
+    }
+]

@@ -1,0 +1,86 @@
+﻿[
+    {
+        "step":  "Structure",
+        "seconds":  10.19,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "Structure-decode",
+        "seconds":  1.04,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ForwardEdges",
+        "seconds":  37.66,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ForwardEdges-decode",
+        "seconds":  0.93,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "W",
+        "seconds":  65.91,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "W-decode",
+        "seconds":  1.02,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R",
+        "seconds":  75.84,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R-decode",
+        "seconds":  0.97,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "Omega",
+        "seconds":  53.63,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "Omega-decode",
+        "seconds":  0.98,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "SnapshotReads",
+        "seconds":  73.49,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "SnapshotReads-decode",
+        "seconds":  1.76,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ReadPaths",
+        "seconds":  50.74,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ReadPaths-decode",
+        "seconds":  1.06,
+        "timed_out":  false,
+        "exit_code":  0
+    }
+]

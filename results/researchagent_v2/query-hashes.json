@@ -1,0 +1,86 @@
+﻿[
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\AgentCore.qll",
+        "Hash":  "A5A5770C37EB5A1A2C06CF9EB59CAB5528F2787CBC0D255E775FB670E4BBBFEE"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\codeql-pack.lock.yml",
+        "Hash":  "C41EB929386C77962C48B4ED9E8DB97A0167D1E3EEF9A8AE4558C763C8A1A292"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\Compression.qll",
+        "Hash":  "FD8B95F30E9301CF6D2511A6BD2FA3DD8552F77B039AD534D50F7AA978810791"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\Flows.qll",
+        "Hash":  "EEF55B7FD83227BCB3457E4ADCC62721BA65A26549A293400EF8A86F5754AB8B"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\ForwardDiagnostics.ql",
+        "Hash":  "5358FC2BB7CD15BF03052E1416E98A0A6B60769568C46CDDACD8F962F74F4A90"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\ForwardEdges.ql",
+        "Hash":  "881A7B6BD5BE53810978E2ECEAF129D21FE9403634B321B819C50F8EDD800E58"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\K.ql",
+        "Hash":  "2F5560441710FE835B2EE05B6D23CAF073C806A724BF6EDD3D9B4D6E7450AED2"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\KStruct.ql",
+        "Hash":  "947E8526F93742B772F9FCD1AA137B06FCD29B75F01CCE8B2C7C85284359CF6F"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\Omega.ql",
+        "Hash":  "108A49F1D81985A22FAC456BCA990F65BD116396F9A8D8130E5C9F2D075350BA"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\qlpack.yml",
+        "Hash":  "79471ACCD77EA500972852C2FE06AEF5A3707AFB78380BF31FD4CB608A55E69B"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\R.ql",
+        "Hash":  "9A77F44140B640352E244635C9E32F2B64C3A33795C495D8E8C63BE2631B52B9"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\ReadContexts.qll",
+        "Hash":  "7A99A2224574136EA031F272CC01567EE30D672BD91A9A6750D137932A5D3FCE"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\ReadFlowDiagnostic.ql",
+        "Hash":  "E0AE6F5AB38F705210ABC0607FA804FF1CD13B6C930BAD20AAD6BC0C086DF572"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\ReadPaths.ql",
+        "Hash":  "DF2D5C3C4859E8ED387DCE6431240E793DD6FA9CC7DF4C2E0F9DAAE6F8EFA247"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\RegressionEdges.ql",
+        "Hash":  "D5E5F6CE69B17DEFA1AF3195BEA5BDB99378CD2918752424D6FD92672FF8F0AE"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\SnapshotFlow.ql",
+        "Hash":  "24D0EF559E542B6048AFB3CC836F2C45B53E898FB834F8B8CD58ABBC76FAA850"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\SnapshotReads.ql",
+        "Hash":  "EDA930B746881B32C075D50F812FCAB5323C1471CDC6A0BC7289798B9446F4C1"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\StoreFlow.ql",
+        "Hash":  "1AC1C223F579AE2C844A8C456188FE2FFB964A2711F2EEC4A6184FA5C1082C0C"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\Structure.ql",
+        "Hash":  "B9A7914014B8C69ADA0561F986CFD7AC1B2A60597FCFD4CC7CB68EE81D5E3779"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\W.ql",
+        "Hash":  "55CDB52D09DD2E53B75ABF77EE4C230961A62F6DBB037C72314F27DB1CA390BF"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\query-pack\\WritePaths.ql",
+        "Hash":  "B797DEF5ADFC45E8821EBC9BDDD546C30E3B619E3004EDB900023B7DB118F92D"
+    }
+]

@@ -1,0 +1,3 @@
+"write_at","store","root","root_call","operation","via","selector","in_loop"
+"agent/embedding.py:65","coll:agent_memory","chat","ui.py:35","chat","codeql","",0
+"agent/memory.py:19","unresolved:instance:agent/memory.py:13:history","chat","ui.py:35","chat","codeql","",0

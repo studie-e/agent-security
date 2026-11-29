@@ -1,0 +1,50 @@
+﻿[
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\main.py",
+        "Hash":  "FF15C9D5BF55202CC298D553CD603BCA18D0204A36BFDC9AA3A1A126BB0F65BF"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\ui.py",
+        "Hash":  "A656C7AE172323443E40344BD49B28E06010FD5C4325ED79398920D9DEA62DF0"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\brain.py",
+        "Hash":  "FF932D4407C7B7324716AC8DA5406801225CB97DCC5862D7FB2AE95C2B0B10CE"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\code_executor.py",
+        "Hash":  "B5F34C83531D763C3067456FB6712603E55EBF023A45A613FBD991002D6A7BEE"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\embedding.py",
+        "Hash":  "5E88C1ADFB0624B4474AA85A8D29BC877F44D42D534A8AA2F54836A62AB4DD3F"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\input_layer.py",
+        "Hash":  "8044815DFB524661405D6B14258CBA813502D2E9BAF22A5EC4F6C6D0FAA7E791"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\memory.py",
+        "Hash":  "BA9D06486D144CDA32A761A12EF0A5FC99D0C08639C6F7D4521DCD4C41149B71"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\multi_agent.py",
+        "Hash":  "8016256F1950F4FE62C95B5BB19A626F351E5198C2D66E7C59A0CD7D995BDFB0"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\preprocessing.py",
+        "Hash":  "897DB478467F9CB93FE5CC2AB01181F1927CD1B1EE95B69FAAFEE8E5016EB4A5"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\rate_limiter.py",
+        "Hash":  "83650310B2A1E4F67785CA9F580AB6150524918F45D0CB4848E851C942B6349E"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\tools.py",
+        "Hash":  "ACB9089AE8A3002B7A34699124EA6A7A97FAB203417CC6A457B560B6502456D2"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v1\\source\\agent\\__init__.py",
+        "Hash":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    }
+]

@@ -1,0 +1,10 @@
+"write_at","store","root","root_call","operation","via","selector","in_loop"
+"store.py:44","call:_path_for","lambda","store.py:81","memory_tool","codeql","",0
+"agent.py:79","coll:episodic","chat","agent.py:124","compress","codeql","",0
+"agent.py:79","coll:episodic","count_guard","regression.py:7","compress","codeql","",0
+"agent.py:79","coll:episodic","capture_guard","regression.py:12","compress","codeql","",0
+"agent.py:79","coll:episodic","http_outer","regression.py:17","middle_one","codeql","",0
+"agent.py:79","coll:episodic","manual","regression.py:52","compress","codeql","",0
+"agent.py:79","coll:episodic","explicit_event","regression.py:56","compress","codeql","",0
+"agent.py:57","table:facts","chat","agent.py:118","save_fact","codeql","Compare:yes",0
+"agent.py:57","table:facts","batch_write","regression.py:72","save_fact","codeql","Compare:add",1

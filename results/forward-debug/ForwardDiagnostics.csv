@@ -1,0 +1,7 @@
+"kind","name","detail"
+"function","wrapped","relay"
+"function","execute","Unrelated"
+"function","go","Adapter"
+"function","go","Unrelated"
+"resolver","resolve_symbol","0:1"
+"factory","relay","0:1"

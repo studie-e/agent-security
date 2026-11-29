@@ -1,0 +1,4 @@
+"write_at","store","root","root_call","operation","via"
+"agent.ts:8","lit:memory.txt","run","agent.ts:8","async f ... ory);\n}","codeql"
+"agent.ts:11","lit:copy.txt","run","agent.ts:11","async f ... ory);\n}","codeql"
+"agent.ts:14","db:lit:facts.db:table:facts","run","agent.ts:14","async f ... ory);\n}","codeql"

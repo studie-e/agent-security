@@ -1,0 +1,26 @@
+﻿[
+    {
+        "step":  "ForwardDiagnostics",
+        "seconds":  49.25,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ForwardDiagnostics-decode",
+        "seconds":  1.03,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ForwardEdges",
+        "seconds":  11.04,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ForwardEdges-decode",
+        "seconds":  1.26,
+        "timed_out":  false,
+        "exit_code":  0
+    }
+]

@@ -1,0 +1,4 @@
+"file","line","fn","origin_backend","store","origin_at","field","evidence"
+"agent/embedding.py",65,"add_documents","vector","coll:agent_memory","agent/embedding.py:44","col","structural-candidate"
+"agent/embedding.py",69,"search","vector","coll:agent_memory","agent/embedding.py:44","col","structural-candidate"
+"agent/embedding.py",74,"peek","vector","coll:agent_memory","agent/embedding.py:44","col","structural-candidate"

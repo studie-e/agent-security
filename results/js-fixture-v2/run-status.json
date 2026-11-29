@@ -1,0 +1,19 @@
+﻿{
+    "source":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\testagent-js",
+    "finished_utc":  "2026-11-27T10:20:57.2284388Z",
+    "queries":  [
+                    "Structure",
+                    "W",
+                    "R",
+                    "K",
+                    "Omega",
+                    "StoreFlow",
+                    "ReadPaths",
+                    "WritePaths"
+                ],
+    "started_utc":  "2026-11-27T10:13:32.8076726Z",
+    "current_query":  "aggregate",
+    "state":  "complete",
+    "language":  "javascript-typescript",
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js-fixture-v2\\db"
+}

@@ -1,0 +1,62 @@
+﻿[
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\AgentCore.qll",
+        "Hash":  "783AC1D6BB5254E1C744F3C75B18C17ECB2A0D4F9B5F40D8B96A1AF8E0D7FE05"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\extraction.yml",
+        "Hash":  "B079534E25AA2355077097C1D3969686D7B29A8841C2777978218ABA1D78B0B9"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\Flows.qll",
+        "Hash":  "2342B05C23542DF1BF3EA1F40A06CF86CCE5C175DEC03FE5349CC05B60F3AC9D"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\K.ql",
+        "Hash":  "29DEA3B3A77EDB10CECE221E261AFA0D6972C4C4FD4C7091677AA8B862953B2A"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\Omega.ql",
+        "Hash":  "459938A202321CF356C31BCE1447E8D1D703912E22B58BA8F35A11D8CFFF94ED"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\Paths.qll",
+        "Hash":  "A6514A8079655B63378DFE7255566AC44CD07D6C02134F8D1219012A0A2A4947"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\qlpack.yml",
+        "Hash":  "AAE62039FC5170FECD8DD244B65BE6F891BBC1100B2B2A29B3746B1066CE8B73"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\R.ql",
+        "Hash":  "9ACF1452AB5CCA69C1AA17D8C5C6DE0F667579C08607491949D7C98491844564"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\README.md",
+        "Hash":  "0DDBA1A34FE5215D53073A68B66D2F024D315CE4115B88911F6C76B8DA44537D"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\ReadPaths.ql",
+        "Hash":  "980CEE5DDA184189FA63CBCD97CBD44BF1253D7CA985F7FFDFF580E96850977C"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\StoreFlow.ql",
+        "Hash":  "8ADB772C0BB38D49998D3F8CD127DE081722A727875DD912A3740FD2FB1516D8"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\Structure.ql",
+        "Hash":  "00A10F9033074493D7F1BE135C5F6974B7747383B0D4EB11AD4ACB5FF49022DF"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\W.ql",
+        "Hash":  "AD0D64FA0924234CA4768AD7712ED21DA227247F3EE4361F1CD4352D2DEA3BC9"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\WritePaths.ql",
+        "Hash":  "EB00913509FE49CB15FDFD750E6CFCCA67F360D65C9AA4B4B23D0D5CE2A6512D"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core-js\\WStruct.ql",
+        "Hash":  "370072FA4E9C64590C772EFC4ABA1A0ACFFA1C76AAD8EA241192D58B808D939B"
+    }
+]

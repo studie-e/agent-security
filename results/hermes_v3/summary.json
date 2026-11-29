@@ -1,0 +1,41 @@
+{
+  "counts": {
+    "KStruct": 230,
+    "ReadPaths": 340829,
+    "WritePaths": 103499,
+    "SnapshotReads": 125,
+    "R": 1566
+  },
+  "readpaths_v2": 2329885,
+  "fixture_assertions": "passed",
+  "memory_read_results": [
+    {
+      "l": "tools/memory_tool_store.py:249",
+      "fn": "load_from_disk",
+      "iota_k": "continuous+on-demand+rebuild+session-start",
+      "rho_k": "scan",
+      "delta_k": "0",
+      "to_llm": "0",
+      "beta": "file",
+      "store": "call:_path_for"
+    },
+    {
+      "l": "tools/memory_tool_store.py:369",
+      "fn": "_mutate",
+      "iota_k": "continuous+on-demand",
+      "rho_k": "scan",
+      "delta_k": "0",
+      "to_llm": "0",
+      "beta": "file",
+      "store": "call:_path_for"
+    }
+  ],
+  "limitations": [
+    "Runtime-generated forwarding remains unresolved; to_llm=0 means unproven, not absent.",
+    "SnapshotReads contains structural candidates, not proven memory stores.",
+    "via labels the first edge only; name-only fallback edges are excluded from path reports and taint.",
+    "One read-context disagreement remains for per-path other versus aggregated R labels.",
+    "Auth, architecture definitions and Lambda weights were not changed.",
+    "No independent-agent evaluation has been run."
+  ]
+}

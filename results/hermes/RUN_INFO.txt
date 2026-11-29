@@ -1,0 +1,4 @@
+Hermes commit: 70c5359d2709e695957db096e8847763740a0f3e
+Ngu?n quét: agent/, tools/, hermes_cli/, gateway/ và các file .py ? g?c (b? test), chép vào D:\hsub
+Lõi rule: v0.2. Ch?y: 2026-11-19, kho?ng 210 phút, --ram=24000
+CodeQL: 2.27.0

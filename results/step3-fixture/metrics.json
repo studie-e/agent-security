@@ -1,0 +1,14 @@
+﻿[
+    {
+        "step":  "Structure",
+        "seconds":  58.01,
+        "timed_out":  false,
+        "exit_code":  null
+    },
+    {
+        "step":  "ForwardEdges",
+        "seconds":  18.43,
+        "timed_out":  false,
+        "exit_code":  null
+    }
+]

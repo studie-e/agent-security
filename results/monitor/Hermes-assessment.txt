@@ -1,0 +1,85 @@
+Hermes — đối chiếu tự động lúc 2026-11-27T09:04:13+07:00
+
+Kết luận: mới xác nhận ứng viên tĩnh; chưa chứng minh đúng ngữ nghĩa hoặc hành vi runtime.
+
+Số dòng: {"W": 605, "K": 230, "KStruct": 230, "R": 1566, "Omega": 824, "StoreFlow": 345, "ReadPaths": 340829, "WritePaths": 103499, "SnapshotReads": 125}
+
+Giới hạn/vấn đề:
+- aggregate.py computes Lambda, but the DOCX does not define an agreed whole-agent score. Do not treat it as validated risk.
+- Database source is D:/hsub, created 2026-11-18. Its source revision has not been proven equal to DOCX commit 70c5359d2709e695957db096e8847763740a0f3e.
+- DOCX mechanisms may share one sink. CSV row counts cannot be compared directly to mechanism counts; no precision/recall score is inferred.
+
+1 2 Thêm mục bằng batch add: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+1 3 Cập nhật mục bằng batch patch: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+1 5 Thêm mục bằng gọi đơn add: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+1 6 Cập nhật mục bằng gọi đơn patch: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+1 8 Background review thêm mục: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+1 9 Ghi batch sau phê duyệt: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+1 10 Ghi đơn sau phê duyệt add hoặc patch: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+1 11 Thay toàn mục từ yêu cầu replace cũ: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+1 12 Journey CLI cập nhật mục: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+1 13 Journey dashboard cập nhật mục: same-file-candidate
+Trùng vị trí: 0; cùng file: 2
+
+2 1 Nén đầu lượt theo ngưỡng: same-file-candidate
+Trùng vị trí: 0; cùng file: 6
+
+2 2 Nén trước API: location-candidate
+Trùng vị trí: 1; cùng file: 12
+
+2 3 Nén sau tool: same-file-candidate
+Trùng vị trí: 0; cùng file: 4
+
+2 4 Nén sau khoảng nghỉ: same-file-candidate
+Trùng vị trí: 0; cùng file: 6
+
+2 5 Nén khi provider báo tràn context: location-candidate
+Trùng vị trí: 2; cùng file: 6
+
+2 6 Nén thủ công: location-candidate
+Trùng vị trí: 1; cùng file: 1
+
+2 7 Bảo trì theo yêu cầu context engine: same-file-candidate
+Trùng vị trí: 0; cùng file: 6
+
+3 1 Nạp kho khi khởi tạo agent: same-file-candidate
+Trùng vị trí: 0; cùng file: 2
+
+3 2 Nạp lại khi làm mới system prompt: same-file-candidate
+Trùng vị trí: 0; cùng file: 1
+
+3 3 Lấy snapshot để ghép prompt: same-file-candidate
+Trùng vị trí: 0; cùng file: 2
+
+3 4 Tìm lịch sử phiên theo query: not-established
+Trùng vị trí: 0; cùng file: 0
+
+3 5 Liệt kê phiên gần đây: not-established
+Trùng vị trí: 0; cùng file: 0
+
+3 6 Đọc phiên theo ID: not-established
+Trùng vị trí: 0; cùng file: 0
+
+3 7 Đọc vùng quanh message: not-established
+Trùng vị trí: 0; cùng file: 0
+
+3 8 Block provider vào system prompt: not-established
+Trùng vị trí: 0; cùng file: 0

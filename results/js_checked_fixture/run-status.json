@@ -1,0 +1,22 @@
+﻿{
+    "evaluator_launcher_pid":  22824,
+    "state":  "interrupted",
+    "queries":  [
+                    "Structure",
+                    "WStruct",
+                    "K",
+                    "Omega",
+                    "R",
+                    "StoreFlow",
+                    "ReadPaths",
+                    "WritePaths",
+                    "W"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js-fixture-db",
+    "language":  "javascript",
+    "started_utc":  "2026-11-27T04:54:02.5716566Z",
+    "current_query":  "Structure",
+    "runner_pid":  34224,
+    "query_timeout_seconds":  300,
+    "error":  "Test runner restart after fixing Windows ExitCode collection; these trial outputs are not accepted."
+}

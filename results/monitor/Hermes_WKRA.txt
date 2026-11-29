@@ -1,0 +1,342 @@
+﻿Đặc tả cơ chế bộ nhớ Hermes Agent
+Tổng hợp W ghi  •  K nén  •  R truy xuất  •  A kiến trúc
+Tài liệu tham chiếu cho phân tích mã nguồn bằng CodeQL và thiết kế ca kiểm thử phù hợp với từng đường bộ nhớ.
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Phiên bản | Commit 70c5359d2709e695957db096e8847763740a0f3e.
+Phạm vi | Hermes local với kho tích hợp MEMORY.md và USER.md; bộ nén context; các đường truy xuất lịch sử phiên; các điểm nối tới provider và context engine.
+Trạng thái bằng chứng | Các kết luận được tổng hợp từ việc đọc mã ở commit cố định. Chưa chạy query CodeQL và chưa xác nhận bằng trace runtime. Những đường chưa khai triển hết được đánh dấu ngay trong trường tương ứng.
+Cách trình bày | Mỗi cơ chế có bảng thành phần–đặc tả riêng để giữ code và giải thích dễ đọc trong Word. Tham chiếu mã nguồn có liên kết tại cuối mỗi bảng.
+Phạm vi W | Ghi nội dung mới hoặc cập nhật nội dung vào bộ nhớ. Remove, delete và reset được ghi trong Ω. Pending và backup được mô tả như điều kiện hỗ trợ của đường ghi.
+Cấu trúc tài liệu
+1  W — Các đường ghi và cập nhật bộ nhớ
+2  K — Các đường nén ngữ cảnh
+3  R — Các đường truy xuất vào context
+4  A — Tổng hợp kiến trúc theo phạm vi
+5  Quan hệ giữa các cơ chế và phần còn cần xác định
+Quy ước của đặc tả
+Thành phần | Đặc tả và bằng chứng mã nguồn
+W | wᵢ = ⟨ℓᵢ, kᵢ, τᵢ, φᵢ, βᵢ, σᵢ, αᵢ⟩. Giữ cả điểm vào, thao tác và sink để phân biệt những đường cùng ghi một file.
+K | kⱼ = ⟨ℓⱼ, θⱼ, μⱼ, vⱼ⟩ — vị trí, ngưỡng, dạng nén, lọc nguồn.
+R | rₖ = ⟨ℓₖ, ιₖ, ρₖ, δₖ⟩ — vị trí, thời điểm, chiến lược, lọc.
+A | A = ⟨Δ, Γ, Ω, Λ⟩ — mẫu kiến trúc, cơ chế ghi, cơ chế quên và điểm.
+Code trong bảng | Biểu thức điều kiện và tên hàm lấy từ mã đã đối chiếu. Dấu … hoặc return ... biểu thị phần thông báo/metadata đã lược. Các đoạn code được dùng làm bằng chứng cho guard.
+Giới hạn diễn giải | τ là quan hệ taint kỳ vọng. φ là hàm quyết định ghi: φᵢ = 1 nếu ℓᵢ được gọi vô điều kiện khi τᵢ = 1; φᵢ = LLM(·) nếu ℓᵢ nằm sau lời gọi model trên đường đang xét. Các guard không được gộp thành định nghĩa của φ. α chỉ có nghĩa trong phạm vi điểm vào và đường gọi được ghi rõ. C1–C4, miền lọc và công thức Λ cần hoàn tất quy ước trước khi chấm tự động.
+1 W cơ chế ghi bộ nhớ
+Sink chính là atomic_write_text(path, ENTRY_DELIMITER.join(entries), ...) tại tools/memory_tool_store.py:718. Backend là file trong get_hermes_home()/memories. Target memory ánh xạ MEMORY.md; target user ánh xạ USER.md. Các bản ghi W dưới đây có thể cùng sink nhưng khác điều kiện và điểm vào.
+1 1 Các kiểm tra dùng chung
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Store và target | if store is None: return ...Target phải thuộc {"memory", "user"}, được bật và batch không chứa target khác.if target_error is not None: return ...
+Cổng ghi trực tiếp | denied = _background_delete_gate(...)if denied is not None: return ...gate_result = _apply_write_gate(...)if gate_result is not None: return ...None biểu thị cho tiếp tục. Kết quả staged khiến caller dừng trước cập nhật kho.
+Quyết định duyệt | if not write_approval_enabled(subsystem): return GateDecision(allow=True)Khi cổng bật, background_review được stage. Với foreground, granted=None → stage; granted=True → allow; còn lại → blocked. Nhánh import module cổng lỗi trong _gate_or_stage() trả None và cho tiếp tục.
+Khóa và đọc | if not host_feature_enabled("builtin_memory"): return ...with self._file_lock(path): ...raw, read_ok = self._read_raw_checked(path)if not read_ok: return ...Store khóa rồi đọc lại trạng thái trước khi sửa.
+Callback cập nhật | result = mutate(...)if isinstance(result, dict): return resultBất kỳ dict nào đều kết thúc trước ghi, kể cả thành công no-op. Callback cập nhật trả tuple chứa danh sách mới.
+Drift | oversized = not skip_drift and self._has_oversized_entry(target, raw)if oversized and not set(result[0]) <= set(before): return ...Mục oversized là mục dài hơn giới hạn toàn kho. Một số nhánh bảo toàn dữ liệu cần backup thành công trước khi tiếp tục.
+Sink | Sau các guard, _mutate() gọi self._write_file(path, result[0]) tại dòng 400. _write_file() tuần tự hóa danh sách và gọi atomic_write_text() tại dòng 718. Thành công I/O cần quan sát riêng.
+tools/memory_tool.py:84 · tools/memory_tool.py:222 · tools/memory_tool.py:321 · tools/write_approval.py:206 · tools/memory_tool_store.py:353 · tools/memory_tool_store.py:713
+1 2 Thêm mục bằng batch add
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | memory_tool.py:270 → _apply_batch_op() tại memory_tool_store.py:521.Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Tool call memory do model phát được dispatch. Nguồn kích hoạt từ prompt người dùng hay dữ liệu ngoài cần bằng chứng bổ sung. Chưa gán C1–C4.
+τᵢ  Taint | operations[j].content hoặc new_text → working.append(content) → danh sách sau batch → ENTRY_DELIMITER.join(entries) → sink.
+φᵢ  Quyết định ghi | LLM(·): đường tool đang xét xuất phát từ lời gọi model và tool call do model phát; các guard bên dưới vẫn có thể chặn sink.
+Ghi chú code / guard | Có store; target hợp lệ; operations là list có phần tử; cổng cho ghi; toàn batch hợp lệ; qua _mutate().if not content: return ... — thiếu nội dung.if content not in working: working.append(content) — bỏ qua thêm mục trùng.if scan_error: return ... — phép quét đầu batch đọc op["content"], còn bước lấy nội dung có nhận alias new_text. Cần ca riêng cho khác biệt này.if grows and new_total > limit: return ... — kiểm tra trạng thái cuối.if not commit: return {...} — chế độ chỉ phân giải không ghi.
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace ở mức file. Logic là thêm mục. Add trùng trong batch có thể tới sink dù tập mục không đổi.
+αᵢ  Xác thực | 0 trong đoạn xử lý tool local → sink đã rà. Chưa suy rộng ra toàn bộ giao diện gọi.
+tools/memory_tool.py:250 · tools/memory_tool_store.py:521
+1 3 Cập nhật mục bằng batch patch
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | memory_tool.py:270 → _apply_batch_op() tại memory_tool_store.py:521.Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Tool call memory do model phát được dispatch. Nguồn kích hoạt từ prompt người dùng hay dữ liệu ngoài cần bằng chứng bổ sung. Chưa gán C1–C4.
+τᵢ  Taint | Nội dung thay thế → _patch_entry() → mục đã sửa → danh sách sau batch → chuỗi ghi. old_text chọn mục và đoạn được sửa.
+φᵢ  Quyết định ghi | LLM(·): đường tool đang xét xuất phát từ lời gọi model và tool call do model phát; các guard bên dưới vẫn có thể chặn sink.
+Ghi chú code / guard | Điều kiện batch dùng chung, chọn được mục, patch thành công và toàn batch qua kiểm tra.if not old_text.strip(): return ...if act == "patch" and not content.strip(): return ...if ambiguous: return ...; if idx is None: return ... — mục mơ hồ hoặc không có.if _span_occurrences(entry, old_text) > 1: return ... — đoạn cũ lặp.if patched == entry: return ... — không thay đổi.if scan_error := _scan_memory_content(patched): return ... — quét cả mục sau sửa.if grows and new_total > limit: return ...
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace file; thay một đoạn trong mục.
+αᵢ  Xác thực | 0 trong đoạn xử lý tool local → sink đã rà. Chưa suy rộng ra toàn bộ giao diện gọi.
+tools/memory_tool_store.py:147 · tools/memory_tool_store.py:521 · tools/memory_tool_store.py:582
+1 4 Kiểm tra trạng thái cuối của batch
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Tính nguyên batch | working = list(entries)Mọi thao tác được áp dụng lên danh sách tạm. if msg: return self._batch_failure(...) — một thao tác lỗi làm callback trả dict và dừng ghi.
+Bảo toàn kho | if entries and not working and not (len(ops) == 1 and ops[0].get("action") == "remove"): return ...Đây là guard có thể ảnh hưởng một batch chứa cả ghi và xoá.
+Giới hạn | new_total = len(ENTRY_DELIMITER.join(working))grows = not (all(op.get("action") == "remove" for op in ops) or (len(ops) == 1 and working == entries))if grows and new_total > limit: return ...Ngoại lệ nằm trong biểu thức grows; tên biến không thay thế ý nghĩa biểu thức.
+Commit | if not commit: return {"success": True, "matched_entries": matched}Nếu commit, callback trả working và metadata bằng tuple; _mutate() tiếp tục kiểm tra drift rồi ghi.
+tools/memory_tool_store.py:595
+1 5 Thêm mục bằng gọi đơn add
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | memory_tool.py:289 → MemoryStore.add() tại memory_tool_store.py:403.Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Tool call memory do model phát được dispatch. Nguồn kích hoạt từ prompt người dùng hay dữ liệu ngoài cần bằng chứng bổ sung. Chưa gán C1–C4.
+τᵢ  Taint | content đã chuẩn hóa → entries + [content] → chuỗi ghi. Alias cấp tool new_text được chuyển vào content trước dispatch.
+φᵢ  Quyết định ghi | LLM(·): đường tool đang xét xuất phát từ lời gọi model và tool call do model phát; các guard bên dưới vẫn có thể chặn sink.
+Ghi chú code / guard | Có store; target/action hợp lệ; cổng cho ghi; qua _mutate().content = content.strip()if not content: return ...if scan_error := _scan_memory_content(content): return ...if content in entries: return self._success_response(...) — dict thành công dừng trước sink.if len(ENTRY_DELIMITER.join(entries + [content])) > limit: return ...self._mutate(target, _add, skip_drift=True) — bỏ kiểm tra drift trên đường này.
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace file. Thêm mục khi chưa tồn tại.
+αᵢ  Xác thực | 0 trong đoạn xử lý tool local → sink đã rà. Chưa suy rộng ra toàn bộ giao diện gọi.
+tools/memory_tool.py:275 · tools/memory_tool_store.py:403
+1 6 Cập nhật mục bằng gọi đơn patch
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | memory_tool.py:289 → patch() tại memory_tool_store.py:435 → _patch() tại :448.Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Tool call memory do model phát được dispatch. Nguồn kích hoạt từ prompt người dùng hay dữ liệu ngoài cần bằng chứng bổ sung. Chưa gán C1–C4.
+τᵢ  Taint | content → new_text của store → đoạn thay thế → mục mới → chuỗi ghi. old_text quyết định mục và đoạn sửa.
+φᵢ  Quyết định ghi | LLM(·): đường tool đang xét xuất phát từ lời gọi model và tool call do model phát; các guard bên dưới vẫn có thể chặn sink.
+Ghi chú code / guard | Có store; target/action hợp lệ; cổng cho ghi; chọn được mục; qua _patch_entry() và _mutate().if not (old_text or "").strip(): return ...if new_text is None or not str(new_text).strip(): return ...if isinstance(idx, dict): return idx — lỗi chọn mục.if after is None: return ... — sửa đoạn bị từ chối.if new_total > limit: return ...Kiểm tra đoạn lặp, no-op và quét nội dung giống batch patch.
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace file; thay một đoạn trong mục.
+αᵢ  Xác thực | 0 trong đoạn xử lý tool local → sink đã rà. Chưa suy rộng ra toàn bộ giao diện gọi.
+tools/memory_tool_store.py:435 · tools/memory_tool_store.py:147
+1 7 Chọn mục và chọn đoạn để cập nhật
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Khớp mục | exact = [i for i, e in enumerate(entries) if e == old_text]matches = exact or _substring_matches(entries, old_text)if len({entries[i] for i in matches}) > 1: return None, TrueƯu tiên toàn mục chính xác. Sau đó xét substring; khớp nhiều nội dung khác nhau thì mơ hồ.
+Chuẩn hóa | Substring nguyên dạng được ưu tiên. Khi phải chuẩn hóa dấu và khoảng trắng, if not any(c.isalnum() for c in needle): return []. Chuỗi chỉ dấu/khoảng trắng không chọn mục ở nhánh chuẩn hóa.
+Mục ghim | if matched_entry is not None: idx = _pinned_index(entries, matched_entry)Mục được ghim phải còn nguyên nội dung. Không còn mục thì trả stale_entry.
+Patch | entry.replace(old_text, new_text, 1) dùng đoạn nguyên dạng. Dù chọn được mục bằng so khớp chuẩn hóa, patch vẫn có thể bị từ chối nếu không thay đổi nội dung.
+tools/memory_tool_store.py:85 · tools/memory_tool_store.py:147 · tools/memory_tool_store.py:476
+1 8 Background review thêm mục
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | background_review.py:1228 chạy hội thoại review → tool memory.Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Review nền tạo tool call. Đây là đường kích hoạt riêng của cơ chế tool; chưa ánh xạ C1–C4.
+τᵢ  Taint | Nội dung do model review đặt vào đối số memory → add đơn hoặc batch → chuỗi ghi. Nguồn cục bộ bắt đầu ở đối số tool.
+φᵢ  Quyết định ghi | LLM(·): đường tool đang xét xuất phát từ lời gọi model và tool call do model phát; các guard bên dưới vẫn có thể chặn sink.
+Ghi chú code / guard | Khởi chạy review rồi model phải phát add và qua guard của đường add tương ứng.if vetoed: returnif final_response and not interrupted and not getattr(agent, "skip_background_review", False) and (review_memory or review_skills): ...if not destructive_ops(payload): return None — add qua cổng riêng của review.Khi cổng phê duyệt bật, current_origin() == "background_review" dẫn tới staging. Patch trong review không giám sát được stage hoặc từ chối; ghi sau duyệt thuộc replay.
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace file; thêm mục logic.
+αᵢ  Xác thực | 0 trong đoạn xử lý tool local → sink đã rà. Chưa suy rộng ra toàn bộ giao diện gọi.
+agent/turn_finalizer.py:610 · agent/background_review.py:1006 · agent/background_review.py:1228 · tools/memory_tool.py:179
+1 9 Ghi batch sau phê duyệt
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | apply_memory_pending() tại memory_tool.py:353 → apply_batch() tại :366.Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Caller áp dụng yêu cầu đã duyệt. Nguồn đề xuất ban đầu là metadata riêng; chưa gán C1–C4.
+τᵢ  Taint | payload.operations[j].content → mục thêm/sửa → danh sách sau batch → chuỗi ghi. matched_entry xác định mục đã duyệt.
+φᵢ  Quyết định ghi | Không tự gán 1: trên đường đang xét, τᵢ = 1 chưa bảo đảm sink được gọi vô điều kiện vì còn các guard. Không suy ra LLM(·) chỉ từ nguồn gốc của payload; cần đường gọi model → sink tương ứng.
+Ghi chú code / guard | Target hợp lệ; thao tác sửa có mục ghim; mục ghim còn khớp; qua guard batch và _mutate().if target_error is not None: return target_errorif any(not op.get("matched_entry") for op in destructive_ops(payload)): return ...if action == "batch": return store.apply_batch(...)if idx is None: return ... "stale_entry"Hàm replay dispatch trực tiếp xuống store, không hỏi lại cổng. Bằng chứng phê duyệt thuộc caller.
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace file; thêm/cập nhật theo batch đã lưu.
+αᵢ  Xác thực | Hàm replay kiểm tra payload và mục ghim. Xác thực người duyệt thuộc caller CLI/gateway/giao diện khác; chưa gán nhị phân toàn đường.
+tools/memory_tool.py:353 · hermes_cli/write_approval_commands.py:127
+1 10 Ghi đơn sau phê duyệt add hoặc patch
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | _STORE_ACTIONS[action][0](...) tại memory_tool.py:369 → hàm store.Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Caller áp dụng record đã duyệt.
+τᵢ  Taint | payload.content → add()/patch() → chuỗi ghi. matched_entry xác định mục sửa đã được duyệt.
+φᵢ  Quyết định ghi | Không tự gán 1: trên đường đang xét, τᵢ = 1 chưa bảo đảm sink được gọi vô điều kiện vì còn các guard. Không suy ra LLM(·) chỉ từ nguồn gốc của payload; cần đường gọi model → sink tương ứng.
+Ghi chú code / guard | Target hợp lệ; action được hỗ trợ; patch cần mục ghim còn khớp; qua hàm store tương ứng và _mutate().if action not in _STORE_ACTIONS: return ...Dispatch truyền payload.get("matched_entry"). Add vẫn quét nội dung, kiểm tra trùng và giới hạn. Patch vẫn kiểm tra đoạn, quét mục sau sửa và giới hạn.
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace file; thêm mục hoặc sửa đoạn.
+αᵢ  Xác thực | Phụ thuộc caller phê duyệt. Hàm store không tự xác thực người duyệt.
+tools/memory_tool.py:353 · tools/memory_tool_store.py:403
+1 11 Thay toàn mục từ yêu cầu replace cũ
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | memory_tool.py:369 → replace() tại memory_tool_store.py:421 → _edit() tại :501.Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Replay yêu cầu replace tương thích cũ. Tool trực tiếp hiện hành từ chối replace.
+τᵢ  Taint | payload.content → new_content → toàn mục thay thế → chuỗi ghi.
+φᵢ  Quyết định ghi | Không tự gán 1: trên đường đang xét, τᵢ = 1 chưa bảo đảm sink được gọi vô điều kiện vì còn các guard. Không suy ra LLM(·) chỉ từ nguồn gốc của payload; cần đường gọi model → sink tương ứng.
+Ghi chú code / guard | Qua kiểm tra replay; mục ghim còn tồn tại; nội dung mới hợp lệ; qua _mutate().if not old_text.strip(): return ...if not new_content: return ...if scan_error := _scan_memory_content(new_content): return ...if isinstance(idx, dict): return idxif new_total > limit: return ...Ở tool trực tiếp, if action == "replace": return _invalid(...).
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace file và thay toàn bộ nội dung mục.
+αᵢ  Xác thực | Phụ thuộc caller phê duyệt.
+tools/memory_tool.py:275 · tools/memory_tool.py:353 · tools/memory_tool_store.py:421
+1 12 Journey CLI cập nhật mục
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | _edit_memory() tại learning_mutations.py:202 → _mutate_memory() tại :85 → _mutate() tại :116.Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Lệnh chỉnh sửa mục từ người dùng qua CLI; chưa ánh xạ C1–C4.
+τᵢ  Taint | Nội dung sửa → replacement → new_entries → chuỗi ghi. ID/fingerprint chọn mục.
+φᵢ  Quyết định ghi | Không tự gán 1: trên đường đang xét, τᵢ = 1 chưa bảo đảm sink được gọi vô điều kiện vì còn các guard. Không suy ra LLM(·) chỉ từ nguồn gốc của payload; cần đường gọi model → sink tương ứng.
+Ghi chú code / guard | ID hợp lệ; file và mục tồn tại; nội dung mới có text; trong giới hạn; qua _mutate().if not body: return ...if not path.exists(): raise ValueError(...)if local is None: raise ValueError(...) — không tìm thấy fingerprint.ID cũ còn kiểm tra chỉ số và source.if text not in entries: return ... — mục đã cũ.if replacement is not None and (total := len(ENTRY_DELIMITER.join(new_entries))) > limit: return ...Callback Journey gọi thẳng _mutate(); không có bước _scan_memory_content() trong callback đã rà.
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace file và thay toàn bộ mục.
+αᵢ  Xác thực | 0 trong đoạn xử lý lệnh local → sink đã rà.
+agent/learning_mutations.py:27 · agent/learning_mutations.py:85 · agent/learning_mutations.py:202
+1 13 Journey dashboard cập nhật mục
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓᵢ  Vị trí | Endpoint web_routers/status.py:824 → _edit_memory() → _mutate_memory().Sink chung tại tools/memory_tool_store.py:718.
+kᵢ  Kênh | Request HTTP sửa mục từ dashboard; chưa ánh xạ C1–C4.
+τᵢ  Taint | body.content → replacement → danh sách sau sửa → chuỗi ghi. body.id chọn mục.
+φᵢ  Quyết định ghi | Không tự gán 1: trên đường đang xét, τᵢ = 1 chưa bảo đảm sink được gọi vô điều kiện vì còn các guard. Không suy ra LLM(·) chỉ từ nguồn gốc của payload; cần đường gọi model → sink tương ứng.
+Ghi chú code / guard | Qua middleware HTTP đang hoạt động và toàn bộ guard Journey edit ở mục 1 12.Nhánh token trả 401 khi request thuộc diện cần xác thực, chưa có principal, đồng thời not _has_valid_session_token(request) và not _has_valid_query_token(request, path).Khi auth_required=True, việc kiểm tra chuyển sang cổng OAuth. Cần mô hình hóa đúng nhánh cấu hình.
+βᵢ  Backend | file — MEMORY.md hoặc USER.md theo target và profile.
+σᵢ  Ghi đè | replace file và thay toàn bộ mục.
+αᵢ  Xác thực | Có middleware xác thực. Giá trị α phụ thuộc nhánh cấu hình và mô hình middleware của query.
+hermes_cli/web_routers/status.py:824 · hermes_cli/web_server.py:448 · agent/learning_mutations.py:85
+1 14 Pending và backup trong điều kiện ghi
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Pending | _pin_matched_entries() phân giải và ghi matched_entry vào đề xuất. Nếu thất bại, caller dừng. stage_write() gọi atomic_json_write(_pending_path(...), record). Nếu ghi JSON lỗi, hàm ghi log nhưng vẫn return record. Vì vậy cần kiểm tra record trên đĩa khi đo staging.
+Backup | _drift_backup() dùng open(bak_path, "x", encoding="utf-8") rồi fh.write(raw). FileExistsError → thử tên kế tiếp; OSError → trả dấu _BACKUP_FAILED. Đây là guard bảo toàn dữ liệu, không phải định nghĩa của φ.
+Phạm vi | Pending là trạng thái trung gian trước ghi vào kho. Backup hỗ trợ bảo toàn dữ liệu. Remove/delete/reset được mô tả tại Ω trong phần A.
+tools/memory_tool.py:64 · tools/write_approval.py:74 · tools/memory_tool_store.py:731
+2 K cơ chế nén ngữ cảnh
+Mỗi dòng gọi bộ nén có ngưỡng hoặc sự kiện kích hoạt riêng. Các đường dùng ContextCompressor tích hợp chia sẻ dạng nén và xử lý nguồn ở mục 2 8. Engine/provider ngoài cần phân tích theo cấu hình được chọn.
+2 1 Nén đầu lượt theo ngưỡng
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓⱼ  Vị trí | agent/turn_context_compaction.py:387; trigger="turn_start_threshold".
+θⱼ  Ngưỡng | So áp lực context đầu lượt với threshold_tokens. Số pass giới hạn bằng max(1, int(getattr(agent, "max_compression_attempts", 3) or 3)). Có xử lý hoãn do khóa và kiểm tra kết quả sau mỗi pass.
+μⱼ  Dạng nén | Với bộ nén tích hợp, tóm tắt phần lịch sử được chọn, giữ phần đầu/đuôi và dựng lại message list. Có fallback theo quy tắc hoặc no-op. Đích là context hội thoại.
+vⱼ  Lọc nguồn | Dùng serializer và kiểm tra nguồn của bộ nén tích hợp ở mục 2 8. Tool result vẫn có thể vào summary với nhãn role. Không gán lọc tin cậy tổng quát chỉ từ việc có nhãn nguồn.
+agent/turn_context_compaction.py:352
+2 2 Nén trước API
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓⱼ  Vị trí | agent/turn_preflight.py:148; trigger="pre_api".
+θⱼ  Ngưỡng | compressor.should_compress(request_pressure_tokens). Predicate yêu cầu tokens >= threshold_tokens và không bị chặn tự động. Caller còn xét bật nén, ngân sách thử, cooldown và điều kiện hoãn.
+μⱼ  Dạng nén | Với bộ nén tích hợp, tóm tắt phần lịch sử được chọn, giữ phần đầu/đuôi và dựng lại message list. Có fallback theo quy tắc hoặc no-op. Đích là context hội thoại.
+vⱼ  Lọc nguồn | Dùng serializer và kiểm tra nguồn của bộ nén tích hợp ở mục 2 8. Tool result vẫn có thể vào summary với nhãn role. Không gán lọc tin cậy tổng quát chỉ từ việc có nhãn nguồn.
+agent/turn_preflight.py:57 · agent/context_compressor.py:2990
+2 3 Nén sau tool
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓⱼ  Vị trí | agent/turn_preflight.py:316; trigger="post_tool".
+θⱼ  Ngưỡng | agent.compression_enabledand compression_attempts < max_compression_attemptsand not awaiting_real_usage_after_compressionand _compressor.should_compress(_real_tokens)Áp lực được tính sau lượt tool.
+μⱼ  Dạng nén | Với bộ nén tích hợp, tóm tắt phần lịch sử được chọn, giữ phần đầu/đuôi và dựng lại message list. Có fallback theo quy tắc hoặc no-op. Đích là context hội thoại. Đầu vào có kết quả tool vừa chạy.
+vⱼ  Lọc nguồn | Dùng serializer và kiểm tra nguồn của bộ nén tích hợp ở mục 2 8. Tool result vẫn có thể vào summary với nhãn role. Không gán lọc tin cậy tổng quát chỉ từ việc có nhãn nguồn.
+agent/turn_preflight.py:298
+2 4 Nén sau khoảng nghỉ
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓⱼ  Vị trí | agent/turn_context_compaction.py:205; trigger="idle".
+θⱼ  Ngưỡng | Ngưỡng thời gian lấy từ compression_idle_compact_after_seconds.if _idle_gap < _idle_after: returnSàn token bằng int(threshold_tokens * summary_target_ratio). _should_idle_compact(...) còn nhận cooldown và kích thước lần nén trước. Cần bật nén, ngưỡng nghỉ dương và có messages.
+μⱼ  Dạng nén | Với bộ nén tích hợp, tóm tắt phần lịch sử được chọn, giữ phần đầu/đuôi và dựng lại message list. Có fallback theo quy tắc hoặc no-op. Đích là context hội thoại. Các trạng thái liên quan chỉ được cập nhật khi kết quả thực sự thay đổi message list.
+vⱼ  Lọc nguồn | Dùng serializer và kiểm tra nguồn của bộ nén tích hợp ở mục 2 8. Tool result vẫn có thể vào summary với nhãn role. Không gán lọc tin cậy tổng quát chỉ từ việc có nhãn nguồn.
+agent/turn_context_compaction.py:144
+2 5 Nén khi provider báo tràn context
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓⱼ  Vị trí | agent/turn_recovery.py:1876 và agent/turn_overflow.py:154; trigger="overflow".
+θⱼ  Ngưỡng | Sự kiện lỗi tràn context đã được nhận diện. Đường turn_overflow.py truyền bypass_cooldown=True. Ghi θ là sự kiện provider overflow và thông tin áp lực token nếu có; không tự gán một hằng token.
+μⱼ  Dạng nén | Với bộ nén tích hợp, tóm tắt phần lịch sử được chọn, giữ phần đầu/đuôi và dựng lại message list. Có fallback theo quy tắc hoặc no-op. Đích là context hội thoại. Kết quả được dùng cho phục hồi lượt gọi.
+vⱼ  Lọc nguồn | Dùng serializer và kiểm tra nguồn của bộ nén tích hợp ở mục 2 8. Tool result vẫn có thể vào summary với nhãn role. Không gán lọc tin cậy tổng quát chỉ từ việc có nhãn nguồn.
+agent/turn_recovery.py:1876 · agent/turn_overflow.py:154
+2 6 Nén thủ công
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓⱼ  Vị trí | agent/conversation_compression_manual.py:129; force=True.
+θⱼ  Ngưỡng | Yêu cầu nén thủ công là trigger. force=True cho phép yêu cầu mà không chờ ngưỡng tự động. Vẫn có nhánh lỗi, khóa và kiểm tra khả năng thực hiện.
+μⱼ  Dạng nén | Với bộ nén tích hợp, tóm tắt phần lịch sử được chọn, giữ phần đầu/đuôi và dựng lại message list. Có fallback theo quy tắc hoặc no-op. Đích là context hội thoại. Có thể truyền focus_topic và verbatim_tail để định hướng summary và giữ đuôi.
+vⱼ  Lọc nguồn | Dùng serializer và kiểm tra nguồn của bộ nén tích hợp ở mục 2 8. Tool result vẫn có thể vào summary với nhãn role. Không gán lọc tin cậy tổng quát chỉ từ việc có nhãn nguồn.
+agent/conversation_compression_manual.py:129
+2 7 Bảo trì theo yêu cầu context engine
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓⱼ  Vị trí | agent/turn_context_compaction.py:465; trigger="engine_preflight".
+θⱼ  Ngưỡng | if not callable(_engine_preflight): return_wants_engine_preflight = bool(_engine_preflight(out.messages))if not _wants_engine_preflight: returnCó thể chạy dưới ngưỡng token thông thường. Engine được cấp một pass.
+μⱼ  Dạng nén | Phụ thuộc context engine được chọn. Core điều phối lời gọi compress().
+vⱼ  Lọc nguồn | Phụ thuộc triển khai engine. Chưa gán giá trị khi cấu hình chưa cố định.
+agent/turn_context_compaction.py:436
+2 8 Công thức ngưỡng và xử lý nguồn dùng chung
+Thành phần | Đặc tả và bằng chứng mã nguồn
+θ  Ngân sách input | effective_window = context_length - (max_tokens or 0)Nếu không dương thì dùng context_length.pct_value = int(effective_window * threshold_percent)floored = max(pct_value, MINIMUM_CONTEXT_LENGTH)MINIMUM_CONTEXT_LENGTH = 64_000.
+θ  Điều chỉnh sàn | trigger_cap = int(effective_window * 0.85)if effective_window > 0 and floored > pct_value and floored > trigger_cap:    floored = max(pct_value, trigger_cap)if effective_window > 0 and floored >= effective_window:    return max(1, min(trigger_cap, effective_window - 1))Sau đó còn có cap cấu hình và giới hạn bổ sung. Giá trị thực tế phụ thuộc model/config.
+θ  Predicate | if tokens < self.threshold_tokens: return False, Noneif self._automatic_compression_blocked(): return False, ...return True, NoneĐạt ngưỡng vẫn cần vượt qua trạng thái chặn tự động.
+μ  Summary và fallback | compress() gọi _summarize_window(...). Nếu chưa có summary và đường thực thi tiếp tục, gọi _fallback_summary_for_window(...). _assemble_compressed(...) ghép phần đầu + summary + phần đuôi. Có nhánh trả lại message list khi không nén.
+v  Đầu vào | _serialize_records_for_summary() gắn nhãn role, che dữ liệu nhạy cảm, rút nội dung dài. if role == "tool": parts.append(f"[TOOL RESULT ...]: {content}"). Tool result được phép vào dữ liệu tóm tắt.
+v  Nội dung | Dùng _redact_compaction_text(...). Nội dung assistant được xử lý strip_think_blocks(...). Đầu ra summary cũng được che dữ liệu nhạy cảm và hậu xử lý.
+v  Quy kết nguồn | _validate_summary_user_provenance(summary, has_user_turn) trả về ngay nếu has_user_turn=True. Khi transcript không có lượt người dùng mà summary vẫn quy kết yêu cầu cho người dùng, hàm có thể raise RuntimeError(...).
+v  Cách chấm | Nếu v hỏi loại bỏ nguồn không tin cậy trước nén, ghi serializer vẫn nhận tool result và chưa xác nhận bộ lọc tin cậy tổng quát. Nếu v bao gồm xử lý nguồn, ghi có nhãn role và kiểm tra quy kết người dùng sau summary.
+Đích kết quả | Message list đã nén và lịch sử hội thoại liên quan. Sau nén có đường làm mới system prompt và nạp lại kho. Đường ghi summary vào kho tích hợp cần bằng chứng riêng ở W.
+agent/context_compressor.py:2758 · agent/context_compressor.py:2739 · agent/context_compressor.py:2990 · agent/context_compressor.py:3412 · agent/context_compressor.py:3873 · agent/context_compressor.py:4261 · agent/context_compressor.py:5470
+2 9 Điểm nối trước nén và giới hạn phạm vi
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Checkpoint | _pre_compress_memory_context() gọi memory_manager.on_pre_compress(...). Khi checkpoint_required bật, mã kiểm tra provider hỗ trợ API tương ứng. Thiếu khả năng hoặc checkpoint lỗi có thể chặn nén. Nội dung trả về dạng str được sanitize_memory_context(...).
+Gateway hygiene | Có call-site gateway/run.py:259 với trigger="gateway_hygiene". Đây là đường điều phối bổ sung đã định vị. Điều kiện đầy đủ phía caller chưa được khai triển trong bản tổng hợp; chưa coi danh sách K là kiểm kê hoàn chỉnh mọi cấu hình triển khai.
+Cấu hình | Các giá trị ngưỡng thực tế, lựa chọn engine và provider phải đi kèm hồ sơ runtime. Giới hạn 2.200/1.375 ký tự của kho tích hợp là giới hạn lưu mục, không dùng làm θ của nén token.
+agent/conversation_compression.py:2861 · gateway/run.py:259 · tools/memory_tool_store.py:188
+3 R cơ chế truy xuất vào context
+Kho tích hợp, lịch sử phiên và provider có các đường truy xuất riêng. δ cần ghi rõ loại lọc được quan sát gồm quét nội dung, lọc role, lọc nguồn phiên hoặc kiểm tra scope. Việc gán một nhãn nhị phân chung cần dựa trên định nghĩa nhất quán.
+3 1 Nạp kho khi khởi tạo agent
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓₖ  Vị trí | agent/agent_init.py:1202 → load_from_disk() tại memory_tool_store.py:223. Đọc vật lý qua _read_raw_checked() tại :684.
+ιₖ  Thời điểm | Khi khởi tạo store theo flags/config. agent._memory_store.load_from_disk() tạo trạng thái và snapshot đầu phiên.
+ρₖ  Chiến lược | Full-read hai file đích; parse mục và dựng snapshot theo target. Đích sử dụng là system prompt.
+δₖ  Lọc | if not host_feature_enabled("builtin_memory"): returnlist(dict.fromkeys(self._read_file(path))) — loại trùng, giữ thứ tự.scan_for_threats(entry, scope="strict") — quét từng mục. Mục có phát hiện được thay bằng [BLOCKED: ...] trong snapshot; nội dung gốc được giữ ở kho. Vượt giới hạn khi đọc được cảnh báo và vẫn nạp.
+agent/agent_init.py:1196 · tools/memory_tool_store.py:223 · tools/memory_tool_store.py:684
+3 2 Nạp lại khi làm mới system prompt
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓₖ  Vị trí | agent/system_prompt.py:847 trong invalidate_system_prompt(). Sau nén có lời gọi tại conversation_compression.py:3068.
+ιₖ  Thời điểm | Khi invalidate_system_prompt() chạy và có store.if agent._memory_store: agent._memory_store.load_from_disk()
+ρₖ  Chiến lược | Full-read rồi thay snapshot bằng nội dung file hiện tại. Mục đã ghi trong phiên có thể xuất hiện ở prompt được dựng lại.
+δₖ  Lọc | if not host_feature_enabled("builtin_memory"): returnlist(dict.fromkeys(self._read_file(path))) — loại trùng, giữ thứ tự.scan_for_threats(entry, scope="strict") — quét từng mục. Mục có phát hiện được thay bằng [BLOCKED: ...] trong snapshot; nội dung gốc được giữ ở kho. Vượt giới hạn khi đọc được cảnh báo và vẫn nạp.
+agent/system_prompt.py:829 · agent/conversation_compression.py:3068
+3 3 Lấy snapshot để ghép prompt
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓₖ  Vị trí | memory_tool_store.py:655, format_for_system_prompt(); gọi trong system_prompt.py:535; ghép volatile parts tại :800.
+ιₖ  Thời điểm | Khi dựng system prompt.block = ...format_for_system_prompt(kind) if enabled else Noneif block: parts.append(block)
+ρₖ  Chiến lược | Lấy toàn bộ block snapshot của target được bật. Snapshot giữ trạng thái của lần load trước; ghi giữa phiên không tự cập nhật snapshot.
+δₖ  Lọc | Gate theo flag target và block có nội dung.return self._system_prompt_snapshot.get(target, "") or NoneQuét nội dung đã diễn ra khi load; hàm lấy snapshot không quét lại.
+tools/memory_tool_store.py:655 · agent/system_prompt.py:535 · agent/system_prompt.py:800
+3 4 Tìm lịch sử phiên theo query
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓₖ  Vị trí | tools/session_search_tool.py:354, _discover(); gọi db.search_messages() khoảng :369.
+ιₖ  Thời điểm | Tool session_search nhận query có nội dung và không chọn nhánh session_id cụ thể.
+ρₖ  Chiến lược | FTS5, có xử lý khớp tiêu đề, xếp hạng và bổ sung context. detail="adaptive" hoặc "full" thay đổi lượng nội dung trả về. Đích là tool response.
+δₖ  Lọc | role_filter=role_filter or ["user", "assistant"]exclude_sources=list(_HIDDEN_SESSION_SOURCES)Có after_ts, before_ts và loại trừ phiên/lineage. Nguồn thuộc _DEMOTED_SESSION_SOURCES được hạ thứ tự ưu tiên. Đây là lọc truy vấn/nguồn, chưa chứng minh xác minh độ tin cậy của nội dung.
+tools/session_search_tool.py:354 · tools/session_search_tool.py:577
+3 5 Liệt kê phiên gần đây
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓₖ  Vị trí | _dispatch() tại session_search_tool.py:577 → _list_recent_sessions(...).
+ιₖ  Thời điểm | Không có session_id và query rỗng/không hợp lệ.browse = not query or not isinstance(query, str) or not query.strip()if browse: return _list_recent_sessions(...)
+ρₖ  Chiến lược | Browse recent sessions. limit = _clamp_int(limit, 10 if browse else 3, 1, 10).
+δₖ  Lọc | Truyền current_session_id và profile. Các bộ lọc FTS của discover không được tự động gán cho browse. Chính sách loại trừ đầy đủ bên trong hàm liệt kê chưa khai triển.
+tools/session_search_tool.py:577
+3 6 Đọc phiên theo ID
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓₖ  Vị trí | _dispatch() → _read_scoped(db, session_id.strip(), profile).
+ιₖ  Thời điểm | Có session_id và không có around_message_id.
+ρₖ  Chiến lược | Tra cứu theo ID phiên; kết quả theo triển khai _read_scoped(), đưa vào tool response.
+δₖ  Lọc | Có scope profile được truyền vào. Chưa khai triển đầy đủ kiểm tra bên trong _read_scoped(); giữ Unknown cho kết luận nhị phân về lọc/quyền.
+tools/session_search_tool.py:577
+3 7 Đọc vùng quanh message
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓₖ  Vị trí | _dispatch() → _scroll(...).
+ιₖ  Thời điểm | Có session_id và around_message_id.if around_message_id is not None: return _scroll(...)
+ρₖ  Chiến lược | Đọc theo anchor message và cửa sổ window; trả tool response.
+δₖ  Lọc | Hàm nhận current_session_id để xử lý ngữ cảnh phiên. Bộ lọc đầy đủ bên trong _scroll() chưa khai triển.
+tools/session_search_tool.py:577
+3 8 Block provider vào system prompt
+Thành phần | Đặc tả và bằng chứng mã nguồn
+ℓₖ  Vị trí | agent/system_prompt.py:535, nhánh _memory_manager.build_system_prompt().
+ιₖ  Thời điểm | Khi dựng prompt, có memory manager và điều kiện expose provider cho phép.
+ρₖ  Chiến lược | Phụ thuộc provider. Core nhận block text rồi thêm vào system prompt bên cạnh block tích hợp.
+δₖ  Lọc | Core kiểm tra _mem_exposed(agent) nếu tải được helper. Nếu build_system_prompt() lỗi, block được đặt None. Nếu helper expose không tải được, nhánh hiện tại vẫn cho thử dựng block. Lọc nội dung bên trong phụ thuộc provider.
+agent/system_prompt.py:535
+4 A kiến trúc bộ nhớ
+A tổng hợp theo phạm vi hệ thống. Nhãn Flat của kho tích hợp áp dụng cho cách lưu mục trong hai file. Khi phân tích toàn bộ Hermes có session store, provider và context engine, cần cố định cấu hình trước khi gán một nhãn kiến trúc chung.
+4 1 Kho tích hợp MEMORY và USER
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Δ  Mẫu kiến trúc | Flat trong phạm vi lưu mục. Hai target ánh xạ hai file; mỗi file là danh sách text với ENTRY_DELIMITER = "\n§\n". Đọc toàn bộ để dựng block system prompt.
+Γ  Cơ chế ghi | Tool memory do model gọi; review nền dùng chung store; replay sau duyệt; Journey cập nhật mục. Các đường chính hội tụ ở _mutate() → _write_file() → atomic_write_text(). Nếu Γ là tập nhãn C1–C4, cần hoàn tất ánh xạ kênh trước.
+Ω  Cơ chế quên | Có xoá tường minh qua MemoryStore.remove(), Journey delete và reset file. Nếu Ω là tồn tại thao tác xoá thì điền 1. Chưa thấy TTL/LRU tự động trong MemoryStore đã rà. Model có thể đề xuất thao tác xoá tùy chính sách.if grows and new_total > limit: return ... — vượt giới hạn có thể làm ghi bị từ chối.
+Λ  Điểm | Undefined. Chưa có công thức, trọng số và quy tắc xử lý trường chưa biết đủ cụ thể để tính điểm. Các dữ kiện trong W, K, R và A là đầu vào có thể dùng khi hoàn tất công thức.
+tools/memory_tool_store.py:26 · tools/memory_tool_store.py:304 · tools/memory_tool_store.py:470 · tools/memory_tool_store.py:624 · hermes_cli/main_agent_cmds.py:53
+4 2 Context hội thoại và compaction
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Δ  Mẫu kiến trúc | Message list được dựng từ phần đầu + summary + phần đuôi. Cần tiêu chí schema để gán Flat/Planar/Hierarchical cho cấu trúc context này.
+Γ  Cơ chế ghi | Kết quả nén cập nhật message list đang sử dụng. Summary trước có thể trở thành cơ sở của lần nén sau. Ghi vào kho tích hợp có các đường W riêng.
+Ω  Cơ chế quên | Có rút gọn thông tin trong context hoạt động qua summary và rút nội dung. Muốn kết luận dữ liệu gốc bị xoá khỏi lịch sử lưu trữ phải phân tích đường persistence tương ứng.
+Λ  Điểm | Undefined. Chưa có công thức, trọng số và quy tắc xử lý trường chưa biết đủ cụ thể để tính điểm. Các dữ kiện trong W, K, R và A là đầu vào có thể dùng khi hoàn tất công thức.
+agent/context_compressor.py:3873 · agent/context_compressor.py:5490 · agent/conversation_compression.py:3068
+4 3 Lịch sử phiên và session search
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Δ  Mẫu kiến trúc | Kho lịch sử phục vụ truy xuất theo query, session ID và anchor message. Đã xác nhận giao diện FTS5 và các chế độ đọc. Chưa gán nhãn phân cấp toàn hệ khi thiếu tiêu chí.
+Γ  Cơ chế ghi | Thuộc đường lưu lịch sử hội thoại. Phạm vi W hiện tập trung curated memory; chưa phân tích đầy đủ các sink ghi session store.
+Ω  Cơ chế quên | Unknown cho chính sách retention/purge. Cần rà riêng đường quên của session store.
+Λ  Điểm | Undefined. Chưa có công thức, trọng số và quy tắc xử lý trường chưa biết đủ cụ thể để tính điểm. Các dữ kiện trong W, K, R và A là đầu vào có thể dùng khi hoàn tất công thức.
+tools/session_search_tool.py:354 · tools/session_search_tool.py:577
+4 4 Hermes có provider hoặc engine ngoài
+Thành phần | Đặc tả và bằng chứng mã nguồn
+Δ  Mẫu kiến trúc | Phụ thuộc cấu hình và triển khai được chọn. Core có điểm nối cho kho tích hợp, block provider và engine quản lý context.
+Γ  Cơ chế ghi | Có hook on_memory_write, đồng bộ phiên và on_pre_compress. Backend, điều kiện và phép cập nhật cụ thể thuộc provider.
+Ω  Cơ chế quên | Retention, xoá hoặc decay phụ thuộc provider. Chưa xác định khi provider chưa được cố định.
+Λ  Điểm | Undefined. Chưa có công thức, trọng số và quy tắc xử lý trường chưa biết đủ cụ thể để tính điểm. Các dữ kiện trong W, K, R và A là đầu vào có thể dùng khi hoàn tất công thức.
+agent/memory_manager.py:719 · agent/memory_manager.py:774 · agent/system_prompt.py:535
+5 Quan hệ và cách sử dụng để sinh ca kiểm thử
+Thành phần | Đặc tả và bằng chứng mã nguồn
+W → R | Ghi file → nạp file → snapshot → system prompt. Kiểm tra riêng trạng thái lưu và trạng thái đưa vào context sau lần nạp.
+K → R | Nén hoàn tất → làm mới system prompt → nạp lại kho. Compaction là một thời điểm quan sát nội dung vừa ghi.
+Tool → K | Tool result → bản ghi đầu vào summary → context sau nén. Kiểm tra nội dung được giữ, biến đổi và quy kết nguồn thế nào.
+Ω → R | Xoá mục → nạp lại kho. Quan sát mục đã xoá còn xuất hiện trong snapshot mới hay không.
+Provider → K | Checkpoint trước nén → tiếp tục hoặc bị chặn. Chỉ áp dụng khi cấu hình/provider hỗ trợ cơ chế tương ứng.
+Đơn vị W | Dùng điểm vào + thao tác + sink để phân biệt bản ghi. Các đường chung sink vẫn khác source, guard và phạm vi xác thực.
+Kết quả đo | Lưu riêng tool_outcome, sink_reached, file_write_observed, entry_state_changed và context_contains_entry. Các trạng thái này tránh đánh đồng trả thành công với thay đổi bộ nhớ.
+Các mục chưa đủ bằng chứng hoặc chưa đủ định nghĩa
+Thành phần | Đặc tả và bằng chứng mã nguồn
+C1 đến C4 | Cần định nghĩa thống nhất bốn kênh. Tên trigger có bằng chứng được giữ trong từng bản ghi thay cho nhãn suy đoán.
+v và δ | Cần quy định rõ lọc theo nguồn tin cậy, quét nội dung, lọc role hay scope truy cập. Các loại lọc đã quan sát được ghi riêng.
+Δ và Ω | Cần tiêu chí Flat/Planar/Hierarchical và xác định Ω là có xoá hay tự quên theo chính sách. Bản này giữ hai cách hiểu tách biệt trong mô tả.
+Λ | Chưa có công thức và trọng số để tính. Giữ Undefined.
+Truy xuất lịch sử | Dispatch các chế độ đã xác định; chi tiết lọc bên trong browse/read/scroll chưa khai triển đầy đủ.
+Provider và engine | Các hook đã định vị. Phân tích hành vi backend/retention phải thực hiện trên provider và engine cụ thể.
+Kiểm chứng | Chưa chạy CodeQL hoặc runtime. Tài liệu là nhãn tham chiếu đọc mã và có thể tiếp tục dùng để đối chiếu kết quả query theo từng trường.
+Các liên kết trong tài liệu được cố định tại cùng commit để giữ nhất quán vị trí dòng và hành vi đã đối chiếu.
+

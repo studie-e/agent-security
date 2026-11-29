@@ -1,0 +1,19 @@
+{
+    "source": "D:\\hien\\Dai hoc\\security testing\\openclaw",
+    "queries": [
+        "Structure",
+        "W",
+        "R",
+        "K",
+        "Omega",
+        "StoreFlow",
+        "ReadPaths",
+        "WritePaths"
+    ],
+    "started_utc": "2026-11-27T07:16:31.5997117Z",
+    "current_query": "aggregate (StoreFlow skipped)",
+    "state": "complete-partial",
+    "language": "javascript-typescript",
+    "database": "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw_js\\db",
+    "finished_utc": "2026-11-27T10:01:04.090209+00:00"
+}

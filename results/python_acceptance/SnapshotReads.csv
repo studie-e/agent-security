@@ -1,0 +1,2 @@
+"file","line","fn","origin_backend","store","origin_at","field","evidence"
+"fixture.py",61,"read","file","lit:cache.txt","fixture.py:58","cached","taint-to-field;instance-insensitive"

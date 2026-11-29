@@ -1,0 +1,4 @@
+"read_at","beta","store","root","root_call","operation","iota_k","rho_k","via"
+"agent.ts:9","file","lit:memory.txt","run","agent.ts:9","async f ... ory);\n}","unknown","scan","codeql"
+"agent.ts:12","sql","db:lit:facts.db:table:facts","run","agent.ts:12","async f ... ory);\n}","unknown","scan","codeql"
+"agent.ts:17","file","lit:memory.txt","callbackRead","agent.ts:17","functio ...   });\n}","unknown","scan","codeql"

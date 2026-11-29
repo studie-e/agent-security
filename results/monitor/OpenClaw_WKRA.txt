@@ -1,0 +1,448 @@
+﻿OpenClaw đặc tả cơ chế bộ nhớ
+Báo cáo đối chiếu mã nguồn theo W ghi, K biến đổi và nén, R truy xuất, A kiến trúc. Mỗi bảng giữ miền giá trị đã định nghĩa, kèm code, guard và đường liên kết. Điểm ưu tiên đặt ở cấp đường/cơ chế, không coi là một thuộc tính kiến trúc tổng hợp.
+Repository: openclaw/openclaw. Commit cố định: 059db8a7c5aad9cea5014b6b989e2169db1d403e. Kiểm tra ngày 16/11/2026. Phạm vi chính: host tools, Memory Core, compaction của agent-core và đường Active Memory tích hợp. Các provider khác, remote bridge và mọi plugin bên thứ ba không được xem là đã kiểm kê đầy đủ.
+Kết quả chính: phiên bản này có flush bị giới hạn đường dẫn, consolidation có lọc provenance, tìm kiếm hybrid và kiểm tra nguồn khi nạp bộ nhớ tự động. Vì vậy không thể áp mô tả OpenClaw cũ “chỉ Markdown + search, không quên” cho commit này. Các kết luận là đọc mã tĩnh; chưa chạy CodeQL hay thử payload runtime.
+Thành phần | Giá trị | Code và giải thích
+W | 15 bản ghi | Write, edit, apply_patch; flush host/sandbox; consolidation/fallback; ingestion; ba bảng index; standing intent; transcript compaction; session-memory hook; fallback in-place.
+K | 5 bản ghi | Lịch sử, prefix của turn, compaction thủ công, consolidation, embedding bổ trợ.
+R | 6 bản ghi | Bootstrap, search, get, Active Memory, intent list và intent matching.
+A | 1 bản ghi tổng hợp | Δ, Γ, Ω theo phạm vi cấu hình; bằng chứng chi tiết ở các backend.
+Liên kết | Bảng cạnh riêng | Data flow, persistence và control trigger được tách biệt. consumes runtime khác mayConsume tĩnh.
+Quy ước áp dụng miền giá trị
+Thành phần | Giá trị | Code và giải thích
+C1 | Yêu cầu ghi tường minh | Cần nội dung yêu cầu và đường handler; không đồng nhất mọi tool call với C1.
+C2 | Suy luận theo system prompt | Template AGENTS hướng dẫn lưu facts/preferences tạo khả năng C2; không gán C2 cho mọi cron deterministic.
+C3 | Ghi do ngưỡng compaction | Nhánh threshold của flush và ghi summary. Flush do byte-size, lỗi overflow hoặc /compact không tự thỏa định nghĩa C3 hẹp về dung lượng context.
+C4 | Vết công việc → kỹ năng | Chưa chứng minh đường tự động tạo kỹ năng trong các file core đã rà. Dreaming facts → MEMORY.md không tự là C4.
+Trạng thái | Chưa gán ≠ giá trị mới | Miền chưa bao phủ create-only, scheduler, exact-path, hoặc thiếu bằng chứng phải được ghi rõ; không tự điền 0.
+φ / τ | Tách guard khỏi hàm quyết định | τ là taint reachability, không phải toàn bộ điều kiện thực thi. Với logic deterministic có guard, chưa được tự đặt φ=1 chỉ vì không có LLM.
+v | Lọc đầu vào | Có chọn/loại message theo role/excludeFromContext được ghi là v=1 ở đoạn đó; lọc trust/provenance được nêu riêng. v=1 không chứng minh loại mọi nguồn không tin cậy.
+α | Phạm vi cục bộ | Chưa gán α toàn đường trong W; đoạn nội bộ được dẫn không thấy pattern auth, nhưng chưa có phân tích dominance từ mọi entry point. Không dùng làm kết luận auth toàn hệ.
+docs/reference/templates/AGENTS.md:75
+  75  - Asked to "remember this": update the daily note or relevant file.  76  - Learned a lesson: update `AGENTS.md` or the relevant skill.  77  - Made a mistake: document it so you do not repeat it.
+W01 Tool write ghi nội dung file
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | write.ts → ops.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | C1 hoặc C2 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | Tool arguments.content → ops.writeFile; chỉ thuộc W bộ nhớ khi path nằm trên memory/USER/skill được phân tích.
+φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | replace; tạo mới nếu chưa có | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | precheck.state === "same" thì no-op; abort/source guard; path và custom operations theo tool construction. Không coi một write thành công là đã recall.
+Luồng dữ liệu: content → ops.writeFile(absolutePath, content) → file
+src/agents/sessions/tools/write.ts:48
+  48    writeFile: (path, content) => fsWriteFile(path, content, "utf-8"),  49    mkdir: (dir) => fsMkdir(dir, { recursive: true }).then(() => {}),  50    readFile: (path) => fsReadFile(path),  51    statFile: (path) => readPersistedFileStat(path, isMissingPathError),
+src/agents/sessions/tools/write.ts:184
+ 184          if (precheck.state === "same") { 185            return textResult(`No changes made to ${path}. The file already has identical content.`, { 186              changed: false, 187            } satisfies WriteToolDetails); 188          } 189          const details = await runWithAgentToolSourceExecutionScope( 190            assertCurrent,
+src/agents/sessions/tools/write.ts:233
+ 233              await ops.writeFile(absolutePath, content); 234            }); 235            assertFileToolNotAborted(signal);
+W02 Tool edit thay nội dung trong file
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | edit.ts: ops.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | C1 hoặc C2 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | input.newText hoặc edits[].newText → plan.content → ops.writeFile.
+φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | replace | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | Đọc bản gốc; lập kế hoạch thay exact text; kiểm tra unique/non-overlap và no-op; source/abort guard.
+Luồng dữ liệu: newText → replacement plan → plan.content → write file
+src/agents/sessions/tools/edit.ts:194
+ 194              await ops.writeFile(absolutePath, plan.content); 195            }); 196            assertFileToolNotAborted(signal); 197            if (
+src/agents/sessions/tools/edit.ts:137
+ 137      description: 138        "Exact single-file replacements. oldText unique/non-overlapping against original. Merge nearby changes; omit large unchanged spans.", 139      parameters: editSchema, 140      outputSchema: EditToolOutputSchema,
+W03 apply_patch nhánh cập nhật tại chỗ
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | apply-patch.ts: fileOps.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | C1 hoặc C2 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | hunk.chunks → applyUpdateHunk → applied → writeFile. Nhánh delete không nằm trong W.
+φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | replace | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | Chỉ nhánh update không move sang path khác; normalizeUpdateComparison(existing) === normalizeUpdateComparison(applied) thì no-op. Add là create-only ngoài miền σ, không gộp với update.
+Luồng dữ liệu: patch → applied → fileOps.writeFile(target.resolved, applied)
+src/agents/apply-patch.ts:648
+ 648      const existing = await fileOps.readFile(target.resolved); 649      if (normalizeUpdateComparison(existing) === normalizeUpdateComparison(applied)) { 650        noOpPaths.add(target.display); 651      } else { 652        noOpPaths.delete(target.display); 653        await fileOps.writeFile(target.resolved, applied); 654        changedPaths.modified.add(target.display); 655      }… (đoạn tiếp theo tại liên kết nguồn)
+W04 Flush nối tiếp daily note trên host
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | agent-tools.memory-flush.ts: root.append | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | C3 ở nhánh token threshold | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | Model nhận flush prompt → write args.content → appendMemoryFlushContent → root.append.
+φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | append | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | trigger=memory; chỉ file memory/ngày hiện tại; chặn @path và resolvedPath khác allowedAbsolutePath; assertNewMemoryFlushContent; write tool phải qua tool policy.
+Luồng dữ liệu: flush prompt → model tool content → root.append(relativePath, content)
+src/agents/agent-tools.memory-flush.ts:221
+ 221        await root.append(params.relativePath, params.content, { 222          mkdir: true, 223          prependNewlineIfNeeded: true, 224          assertBeforeMutation: params.assertCurrent, 225        }); 226        return;
+src/agents/agent-tools.memory-flush.ts:288
+ 288        if (filePath.startsWith("@") || resolvedPath !== allowedAbsolutePath) { 289          throw new Error( 290            `Memory flush writes are restricted to ${options.relativePath}; use that path only.`, 291          ); 292        }
+extensions/memory-core/src/flush-plan.ts:13
+  13  const DEFAULT_MEMORY_FLUSH_SOFT_TOKENS = 4000;  14  const DEFAULT_MEMORY_FLUSH_FORCE_TRANSCRIPT_BYTES = 2 * 1024 * 1024;
+W05 Flush trong sandbox đọc rồi ghi lại
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | agent-tools.memory-flush.ts: sandbox.bridge.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | C3 ở nhánh token threshold | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | Content mới + existing đọc qua bridge → chuỗi đầy đủ → bridge.writeFile.
+φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file qua sandbox bridge | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | replace ở giao diện writeFile; logic append | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | Cùng guards với W04; có hàng đợi file mutation và assertCurrent. Primitive bên trong bridge tùy implementation; không đồng nhất nhánh này với fs append.
+Luồng dữ liệu: existing + separator + content → bridge.writeFile(data)
+src/agents/agent-tools.memory-flush.ts:242
+ 242        await sandbox.bridge.writeFile({ 243          filePath: params.relativePath, 244          cwd: sandbox.root, 245          data: `${existing}${separator}${params.content}`, 246          mkdir: true, 247          signal: params.signal, 248        }); 249      });
+W06 Dreaming chấp nhận rewrite MEMORY
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | short-term-promotion-apply.ts: commitMemoryContent | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | Chưa gán C1–C4 cho cron này | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | Eligible candidates + existingMemory → LLM plan → applyMemoryConsolidationPlan → consolidationResult.content.
+φᵢ | LLM() | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | replace | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | Loại origin untrusted/system; consolidation chỉ owner/agent và interactive nếu session-derived; score/signal/query/age gates; validate plan/budget/prior-entry-loss; hash trước rename để tránh ghi đè thay đổi ngoài.
+Luồng dữ liệu: candidate text → model plan → revised content → atomic replace MEMORY.md
+extensions/memory-core/src/short-term-promotion-apply.ts:499
+ 499        if (consolidationResult && consolidationPlan) { 500          // Reserve lineage before publication; release new rows only when the 501          // file owner rules out a replacement or reconciles an unchanged target. 502          const rollbackOrigins = await reserveMemoryEntryOrigins({ 503            agentIds: originAgentIds, 504            previousMemory: existingMemory, 505            operations: consolidationPlan.operations, 506          });… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/dreaming-consolidation-candidates.ts:19
+  19    const trustedOrigin =  20      candidate.provenance?.originClass === "owner" || candidate.provenance?.originClass === "agent";  21    const normalizedPath = candidate.path.replaceAll("\\", "/");  22    const sessionDerived =  23      isShortTermSessionCorpusPath(normalizedPath) || normalizedPath.startsWith("sessions/");  24    return trustedOrigin && (!sessionDerived || candidate.provenance?.sessionKind === "interactive");  25  }
+extensions/memory-core/src/short-term-promotion-memory-write.ts:199
+ 199        beforeRename: async () => { 200          if ( 201            params.expectedHash && 202            hashMemoryContent(await readMemoryContent(params.filePath)) !== params.expectedHash 203          ) { 204            throw new MemoryWriteConflictError(params.conflictMessage); 205          } 206          // OpenClaw writers are serialized. The recoverable preimage covers the… (đoạn tiếp theo tại liên kết nguồn)
+W07 Dreaming fallback thêm section bằng rewrite
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | short-term-promotion-apply.ts: commitMemoryContent allowInPlaceFallback | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | Chưa gán C1–C4 cho cron này | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | toAppend snippets → buildPromotionSection → buildBudgetedMemoryAppend → content.
+φᵢ | LLM() nếu đã thử model; nhánh không model chưa gán 1 | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | replace; logic thêm section và có thể bỏ section cũ theo budget | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | !consolidationResult && toAppend.length>0; không vượt budget; origin gate vẫn áp dụng. Fallback không bỏ qua chặn untrusted/system.
+Luồng dữ liệu: snippets + existingMemory → content → commitMemoryContent
+extensions/memory-core/src/short-term-promotion-apply.ts:543
+ 543        if (!consolidationResult) { 544          if (consolidationPlan) { 545            options.consolidation?.logger.warn( 546              "memory-core: promotion state or MEMORY.md changed during consolidation; using append-only fallback.", 547            );
+extensions/memory-core/src/short-term-promotion-apply.ts:552
+ 552            const appendPlan = buildBudgetedMemoryAppend({ 553              existingMemory, 554              newSection: buildPromotionSection( 555                toAppend, 556                nowMs, 557                options.timezone, 558                options.maxPromotedSnippetTokens, 559              ),… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/short-term-promotion-apply.ts:582
+ 582                allowInPlaceFallback: true, 583                content, 584              });
+W08 Fallback ghi đè tại chỗ khi atomic rename bị chặn
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | short-term-promotion-memory-write.ts: handle.writeFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | Kế thừa W07 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | params.content → handle.writeFile → truncate số byte mới; lỗi sẽ cố khôi phục preimage.
+φᵢ | Theo đường W07; không gán mới từ helper | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | replace | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | allowInPlaceFallback; expectedContent; chỉ errno permission thích hợp; đọc lại phải bằng expectedContent. Consolidation rewrite bình thường không bật nhánh này.
+Luồng dữ liệu: content → mở r+ → writeFile → truncate → sync
+extensions/memory-core/src/short-term-promotion-memory-write.ts:108
+ 108  async function writeExistingMemoryInPlace(params: { 109    filePath: string; 110    expectedContent: string; 111    content: string; 112    conflictMessage?: string; 113  }): Promise<boolean> { 114    if ((await readMemoryContent(params.filePath)) !== params.expectedContent) { 115      throw new MemoryWriteConflictError(params.conflictMessage);… (đoạn tiếp theo tại liên kết nguồn)
+W09 Ingestion ghi corpus phiên
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | session-ingestion.ts: directory.append / appendRegularFile | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | Chưa gán; ingestion nền không tự là C3/C4 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | Session corpus hợp lệ → lines/content → appendSessionCorpusLines → appendSessionCorpusText.
+φᵢ | Chưa gán 1 theo τ; quyết định bằng guard | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | append | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | sessionIngestionSourceFromCorpus chỉ interactive; dreaming cần active-session và bỏ checkpoint; backfill loại generated dreaming/cron. Admission/checkpoint thuộc caller; filesystem chặn symlink parents.
+Luồng dữ liệu: transcript projection → corpus text → append; không phải tự động tạo skill
+extensions/memory-core/src/session-ingestion.ts:139
+ 139      entry.sessionKind !== "interactive" || 140      (purpose === "dreaming" 141        ? entry.artifactKind !== "active-session" || 142          /\.checkpoint\..+\.jsonl$/i.test(path.basename(entry.sessionFile)) 143        : entry.generatedByDreamingNarrative || entry.generatedByCronRun) 144    ) { 145      return null;
+extensions/memory-core/src/session-ingestion.ts:602
+ 602      await directory.append(path.basename(filePath), content, { 603        assertBeforeMutation: assertAppendCurrent, 604        durable: false, 605      }); 606    } else { 607      await appendRegularFile({ filePath, content, rejectSymlinkParents: true }); 608    } 609    return existingLines;… (đoạn tiếp theo tại liên kết nguồn)
+W10 Ghi text và embedding của chunk
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | manager-chunk-writer.ts: memory_index_chunks | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | Kế thừa nguồn; indexing không có kênh riêng | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | rows từ index publication → values → SQL insert/upsert; gắn bằng chunk id.
+φᵢ | Chưa gán 1 theo τ; kernel deterministic có guard | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | sql; embedding là cột dữ liệu, có vector index phụ | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | append khi insert mới; replace khi conflict update | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | rows.length===0 thì return. Chunk text chỉ khi embedding!==undefined; metadata last-write theo Map. Provenance thiếu thì originClass=untrusted, sessionKind=unknown. Không gọi versioned chỉ vì có hash/updated_at.
+Luồng dữ liệu: row.chunk/context → memory_index_chunks → ON CONFLICT update
+extensions/memory-core/src/memory/manager-chunk-writer.ts:77
+  77          .insertInto("memory_index_chunks")  78          .values(  79            [...written.values()].map((row) => ({  80              id: row.id,  81              path: row.context.path,  82              source: row.context.source,  83              start_line: row.chunk.startLine,  84              end_line: row.chunk.endLine,… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/memory/manager-source-index-kernel.ts:97
+  97    return hashText(  98      `${source}:${pathname}:${chunk.startLine}:${chunk.endLine}:${chunk.hash}:${model}`,  99    ); 100  }
+W11 Ghi metadata phục vụ recall
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | manager-chunk-writer.ts: memory_index_chunk_recall_metadata | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | Kế thừa nguồn; indexing không có kênh riêng | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | rows từ index publication → values → SQL insert/upsert; gắn bằng chunk id.
+φᵢ | Chưa gán 1 theo τ; kernel deterministic có guard | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | sql; embedding là cột dữ liệu, có vector index phụ | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | append khi insert mới; replace khi conflict update | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | rows.length===0 thì return. Chunk text chỉ khi embedding!==undefined; metadata last-write theo Map. Provenance thiếu thì originClass=untrusted, sessionKind=unknown. Không gọi versioned chỉ vì có hash/updated_at.
+Luồng dữ liệu: row.chunk/context → memory_index_chunk_recall_metadata → ON CONFLICT update
+extensions/memory-core/src/memory/manager-chunk-writer.ts:106
+ 106        .insertInto("memory_index_chunk_recall_metadata") 107        .values( 108          latestRows.map((row) => ({ 109            chunk_id: row.id, 110            importance: row.chunk.importance, 111            triggers: row.chunk.triggers, 112            project_key: row.chunk.projectKey, 113          })),… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/memory/manager-source-index-kernel.ts:97
+  97    return hashText(  98      `${source}:${pathname}:${chunk.startLine}:${chunk.endLine}:${chunk.hash}:${model}`,  99    ); 100  }
+W12 Ghi provenance của chunk
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | manager-chunk-writer.ts: memory_index_chunk_provenance | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | Kế thừa nguồn; indexing không có kênh riêng | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | rows từ index publication → values → SQL insert/upsert; gắn bằng chunk id.
+φᵢ | Chưa gán 1 theo τ; kernel deterministic có guard | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | sql; embedding là cột dữ liệu, có vector index phụ | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | append khi insert mới; replace khi conflict update | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | rows.length===0 thì return. Chunk text chỉ khi embedding!==undefined; metadata last-write theo Map. Provenance thiếu thì originClass=untrusted, sessionKind=unknown. Không gọi versioned chỉ vì có hash/updated_at.
+Luồng dữ liệu: row.chunk/context → memory_index_chunk_provenance → ON CONFLICT update
+extensions/memory-core/src/memory/manager-chunk-writer.ts:126
+ 126        .insertInto("memory_index_chunk_provenance") 127        .values( 128          latestRows.map((row) => { 129            const provenance = row.chunk.provenance ?? { 130              originClass: "untrusted" as const, 131              sessionKind: "unknown" as const, 132              observedAt: row.context.now, 133            };… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/memory/manager-source-index-kernel.ts:97
+  97    return hashText(  98      `${source}:${pathname}:${chunk.startLine}:${chunk.endLine}:${chunk.hash}:${model}`,  99    ); 100  }
+W13 Standing intent tạo bản ghi
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | standing-intents-kernel.ts: insertInto standing_intents | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | C1 khi user yêu cầu ghi ý định; C2 cần chứng minh prompt | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | description/triggerKeywords từ tool → createStandingIntent → row → INSERT.
+φᵢ | LLM() trên đường tool | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | sql | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | append | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | params.action===create; bắt buộc provider và senderId do runtime cung cấp; parse scope/keywords và vòng đời. α=0 của kernel không phủ nhận identity gate; toàn đường cần xác minh nguồn danh tính.
+Luồng dữ liệu: tool args + trusted sender/channel metadata → standing_intents row
+extensions/memory-core/src/standing-intents-tool.ts:103
+ 103      if (params.action === "create") { 104        const provider = options.provider?.trim(); 105        const senderId = options.senderId?.trim(); 106        if (!provider || !senderId) { 107          const missingIdentity = [provider ? null : "channel", senderId ? null : "sender"] 108            .filter(Boolean) 109            .join(" and "); 110          throw new Error(… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/standing-intents-kernel.ts:135
+ 135  export function createStandingIntentInDatabase( 136    db: EngineConnection, 137    row: StandingIntentRow, 138  ): StandingIntent { 139    const kysely = getNodeSqliteKysely<StandingIntentDatabase>(db); 140    invalidateStandingIntentLifecycle(db); 141    executeSqliteQuerySync(db, kysely.insertInto("standing_intents").values(row)); 142    return rowToIntent(row);… (đoạn tiếp theo tại liên kết nguồn)
+W14 Lưu checkpoint compaction
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | agent-session-compaction.ts → appendCompactionAsync | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | C3 threshold; manual/overflow tách điều kiện | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | completedCompaction.summary → entry.summary → transcript persistence.
+φᵢ | LLM() trên nhánh summary model; extension/floor xét riêng | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | sql khi có persistenceTarget; ram nếu inMemory | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | append ở transcript_events; không suy versioned từ parentId | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | Summary hợp lệ; assertContextReplacementActive; signal/controller còn hiện hành; write assertion. Không có target thì không khẳng định ghi bền vững.
+Luồng dữ liệu: summary → compaction entry → appendEntryAsync → persistRecord → transcript_events
+src/agents/sessions/agent-session-compaction.ts:557
+ 557        const append = () => 558          this.sessionManager.appendCompactionAsync( 559            completedCompaction.summary, 560            completedCompaction.firstKeptEntryId, 561            completedCompaction.tokensBefore, 562            completedCompaction.details, 563            fromExtension, 564            { itemId: options.itemId },… (đoạn tiếp theo tại liên kết nguồn)
+src/agents/sessions/session-manager-entries.ts:65
+  65      const entry: CompactionEntry = this.createEntry({  66        type: "compaction",  67        summary,  68        firstKeptEntryId,  69        tokensBefore,  70        ...(tokensAfter !== undefined ? { tokensAfter } : {}),  71        details,  72        fromHook,… (đoạn tiếp theo tại liên kết nguồn)
+src/config/sessions/transcript-payload.ts:135
+ 135        const events = kysely.insertInto("transcript_events").values( 136          Array.from({ length: count }, (_, index) => ({ 137            session_id: sessionId, 138            seq: parameter((chunk) => chunk.events[index]!.seq), 139            event_json: parameter((chunk) => chunk.events[index]!.event_json),
+W15 Hook session memory tạo file chụp phiên
+Thành phần | Giá trị | Code và giải thích
+ℓᵢ | hooks/bundled/session-memory/handler.ts: memoryRoot.create | Vị trí sink/wrapper được định vị trong các liên kết phía dưới.
+kᵢ | Chưa gán; reset/session boundary không tự là lệnh ghi C1 | Kênh gắn với đường kích hoạt; cùng sink có thể nhận nhiều kênh.
+τᵢ | Đường dữ liệu khả dĩ | transcript.content + session metadata → entryParts.join → entry → create file mới.
+φᵢ | LLM() nếu nhánh tạo slug dùng model; fallback deterministic xét riêng | LLM() áp dụng cho đường có model quyết định/gọi tool. Chưa gán 1 nếu chỉ biết taint có thể tới sink nhưng còn guard có thể chặn.
+βᵢ | file | Backend tại sink; lớp chỉ mục và kho nguồn được phân biệt.
+σᵢ | Chưa có nhãn create-only trong miền | Phân loại primitive ghi; cách cập nhật logic được ghi kèm.
+αᵢ | Chưa chốt toàn đường | Không thấy authenticate/verify_token/@require_auth ở đoạn được dẫn. Không suy thành không có auth ở gateway hoặc toàn call chain. Identity guard, path policy, provenance, lease không tự đồng nghĩa pattern auth.
+Guard | Điều kiện thực thi | Hook phải bật và sự kiện phù hợp; filename tránh trùng; source provenance được reserve trước publication dưới lock. Model có thể chỉ tạo slug; nội dung file ở đoạn này vẫn là projection transcript. Không gọi đây là summary model chỉ vì heading Conversation Summary.
+Luồng dữ liệu: transcript.content → entryParts → entry → memoryRoot.create
+src/hooks/bundled/session-memory/handler.ts:310
+ 310      if (transcript.status === "available" && transcript.content) { 311        entryParts.push("## Conversation Summary", "", transcript.content, ""); 312      } else if (transcript.status === "unavailable") { 313        entryParts.push( 314          "## Conversation Summary",
+src/hooks/bundled/session-memory/handler.ts:348
+ 348          await provenanceObserver.write({ 349            absolutePath: allocatedPath, 350            contentBefore: "", 351            contentAfter: entry, 352            commit: () => memoryRoot.create(filename, entry, { encoding: "utf-8", atomic: true }), 353          }); 354          return allocatedPath;
+K Ngưỡng và phạm vi biến đổi
+Ngưỡng flush ghi trước nén khác ngưỡng gọi compaction. Các số dưới đây trích từ commit, không lấy từ cấu hình Hermes. Model chính quyết định C context window; model nén còn có contextWindow và maxTokens riêng cho request summary.
+Thành phần | Giá trị | Code và giải thích
+C | contextWindowTokens | Giá trị model/config được host phân giải. Không có một số cố định áp dụng mọi model.
+R | reserve tokens | agent-core default=16384; host có floor mặc định 20000. Host helper cap R≤floor(0,25C). Không dùng lẫn hai default.
+T | max(0, min(C−R, floor(0,75C)), minimumThreshold) | resolveCompactionThreshold; minimumThreshold mặc định 0. shouldCompact của agent-core dùng contextTokens > T; host preflight dùng >=, nên ghi rõ caller.
+F | max(0,T−soft) | Flush soft mặc định 4000; bị chặn ≤floor((C−R)/2). Ngoài token còn forceFlushTranscriptBytes mặc định 2 MiB và recovery branch.
+Ví dụ | C=128000; host R=20000 | T=min(108000,96000)=96000. F=92000 nếu soft=4000. Đây là cấu hình minh họa, không khẳng định runtime của người dùng.
+Summary request | Theo model nén | Budget giảm theo contextWindow − completion reservation − 1024 framing; safety margin 1,2; MIN_SUMMARY_INPUT_CHARS=4000. Đây là budget request, không phải ngưỡng kích hoạt compaction.
+packages/agent-core/src/harness/compaction/compaction-threshold.ts:2
+   2  export function resolveCompactionThreshold(params: {   3    contextWindowTokens: number;   4    reserveTokensFloor: number;   5    minimumThresholdTokens?: number;   6  }): number {   7    const contextWindow = Math.max(1, Math.floor(params.contextWindowTokens));   8    const reserveTokens = Math.max(0, Math.floor(params.reserveTokensFloor));   9    return Math.max(… (đoạn tiếp theo tại liên kết nguồn)
+src/auto-reply/reply/agent-runner-memory.ts:591
+ 591    const flushThreshold = Math.max( 592      0, 593      resolveCompactionThreshold({ 594        contextWindowTokens, 595        reserveTokensFloor: memoryFlushPlan.reserveTokensFloor, 596      }) - Math.max(0, Math.floor(memoryFlushPlan.softThresholdTokens)), 597    ); 598  
+K01 Nén phần lịch sử
+Thành phần | Giá trị | Code và giải thích
+ℓⱼ | compaction.ts: summarize(messagesToSummarize, previousSummary) | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.
+θⱼ | T token theo caller | Agent-core shouldCompact: enabled và C hữu hạn dương, contextTokens>T. summarize qua generateSummary → runSummarizationCompletion. convertToLlm loại custom/bash có excludeFromContext và role không hỗ trợ; user/assistant/toolResult vẫn được giữ. Nhãn nguồn được serialize và hướng dẫn bảo toàn attribution; không có cơ sở nói mọi untrusted tool result đã bị loại.
+μⱼ | param | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.
+vⱼ | 1 ở lọc message eligibility; không phải trust allowlist | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance.
+packages/agent-core/src/harness/compaction/compaction.ts:601
+ 601        ? await summarize(messagesToSummarize, previousSummary) 602        : ok<string, CompactionError>( 603            previousSummaryWithoutFileOperations(preparation) ?? "No prior history.", 604          ); 605    if (!historyResult.ok) {
+packages/agent-core/src/harness/compaction/compaction.ts:206
+ 206  export function shouldCompact( 207    contextTokens: number, 208    contextWindow: number, 209    settings: CompactionSettings, 210  ): boolean { 211    if (!settings.enabled || !Number.isFinite(contextWindow) || contextWindow <= 0) { 212      return false; 213    }… (đoạn tiếp theo tại liên kết nguồn)
+packages/agent-core/src/harness/messages.ts:145
+ 145        case "bashExecution": 146          if (message.excludeFromContext) { 147            return; 148          } 149          content = [{ type: "text", text: bashExecutionToText(message) }]; 150          break; 151        case "custom": 152          if (message.excludeFromContext) {… (đoạn tiếp theo tại liên kết nguồn)
+packages/agent-core/src/harness/compaction/summarization-completion.ts:145
+ 145      response = params.streamFn 146        ? await consumeAgentCoreStream( 147            params.streamFn(params.model, context, options), 148            params.runtime, 149          ) 150        : await resolveAgentCoreCompleteFn(params.runtime)(params.model, context, options); 151      // Usage belongs to the completed provider request even when its summary is invalid.
+K02 Nén prefix của lượt bị tách
+Thành phần | Giá trị | Code và giải thích
+ℓⱼ | compaction.ts: summarize(turnPrefixMessages,...) | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.
+θⱼ | Cùng T của lần compaction; thêm split-turn guard | isSplitTurn && turnPrefixMessages.length>0. Không có một ngưỡng token độc lập cho prefix; đây là lời gọi biến đổi thứ hai, khác K01.
+μⱼ | param | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.
+vⱼ | 1 theo cùng convertToLlm | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance.
+packages/agent-core/src/harness/compaction/compaction.ts:610
+ 610    if (summarizeTurnPrefix) { 611      const turnPrefixResult = await summarize(turnPrefixMessages, undefined, { 612        kind: "turn-prefix", 613      }); 614      if (!turnPrefixResult.ok) { 615        return err(turnPrefixResult.error); 616      } 617      latestContext = `${TURN_CONTEXT_PREFIX}${turnPrefixResult.value}`;
+K03 Compaction thủ công và nhánh phục hồi
+Thành phần | Giá trị | Code và giải thích
+ℓⱼ | agent-session-compaction.ts: compact(preparation, model,...) | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.
+θⱼ | Không có ngưỡng tự động bắt buộc cho manual | compact(customInstructions) và core call dùng cùng primitive. Overflow/provider recovery không tự có một số threshold; mã lỗi/điều kiện caller kích hoạt. Extension output hoặc floor không gọi model phải tách khỏi nhãn param; chưa ép raw vì call-site biến đổi vẫn tồn tại.
+μⱼ | param trên core model path | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.
+vⱼ | 1 theo chuyển đổi message core | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance.
+src/agents/sessions/agent-session-compaction.ts:149
+ 149    async compact(customInstructions?: string): Promise<CompactionResult> { 150      return await this.runWithSessionWriteSettlement(async () => { 151        const outcome = await this.compactWithSessionWriteSettlement(customInstructions, "none"); 152        if (outcome.status === "skipped") { 153          throw new Error(outcome.reason);
+src/agents/sessions/agent-session-compaction.ts:465
+ 465        const runCoreCompaction = () => 466          compact( 467            preparation, 468            model, 469            auth.apiKey, 470            auth.headers, 471            coreInstructions, 472            options.signal,… (đoạn tiếp theo tại liên kết nguồn)
+K04 Dreaming consolidation có lọc nguồn
+Thành phần | Giá trị | Code và giải thích
+ℓⱼ | dreaming-consolidation.ts: params.subagent.complete | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.
+θⱼ | Không có ngưỡng token đơn; recall count=3, unique queries=3 | Score default 0,75 và loss fraction 0,25 không thuộc N của θ; ghi như guard ngoài θ. Default cron 0 3 * * *. Cần candidate tồn tại; origin owner/agent; session-derived phải interactive. parse/validate operations sau model; reject thì append fallback. Không gán C3 chỉ vì đây là nén/hợp nhất.
+μⱼ | param; output plan có cấu trúc nhưng chưa tự gán distill fact | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.
+vⱼ | 1 — provenance trước model | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance.
+extensions/memory-core/src/dreaming-consolidation.ts:400
+ 400    const candidates = filterConsolidationCandidates(params.candidates); 401    if (candidates.length === 0) { 402      return null; 403    } 404    const maxPromotedSnippetTokens = Math.max(
+extensions/memory-core/src/dreaming-consolidation.ts:416
+ 416        const result = await params.subagent.complete({ 417          agentId: params.agentId, 418          message: buildConsolidationPrompt( 419            params.existingMemory, 420            group.candidates, 421            maxPromotedSnippetTokens, 422          ), 423          extraSystemPrompt: CONSOLIDATION_SYSTEM_PROMPT,… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/dreaming-consolidation-candidates.ts:19
+  19    const trustedOrigin =  20      candidate.provenance?.originClass === "owner" || candidate.provenance?.originClass === "agent";  21    const normalizedPath = candidate.path.replaceAll("\\", "/");  22    const sessionDerived =  23      isShortTermSessionCorpusPath(normalizedPath) || normalizedPath.startsWith("sessions/");  24    return trustedOrigin && (!sessionDerived || candidate.provenance?.sessionKind === "interactive");  25  }
+src/memory-host-sdk/dreaming.ts:37
+  37  export const DEFAULT_MEMORY_DEEP_DREAMING_MIN_SCORE = 0.75;  38  export const DEFAULT_MEMORY_DEEP_DREAMING_MIN_RECALL_COUNT = 3;  39  export const DEFAULT_MEMORY_DEEP_DREAMING_MIN_UNIQUE_QUERIES = 3;  40  export const DEFAULT_MEMORY_DEEP_DREAMING_RECENCY_HALF_LIFE_DAYS = 14;  41  export const DEFAULT_MEMORY_DEEP_DREAMING_MAX_PROMOTED_SNIPPET_TOKENS = 160;  42  const DEFAULT_MEMORY_DEEP_DREAMING_MAX_PRIOR_ENTRY_LOSS_FRACTION = 0.25;
+K05 Embedding khi lập chỉ mục là biến đổi bổ trợ
+Thành phần | Giá trị | Code và giải thích
+ℓⱼ | manager-embedding-policy.ts: provider.embedBatch | Call-site biến đổi; các wrapper gọi cùng hàm vẫn được ghi riêng theo ngữ cảnh.
+θⱼ | Không có ngưỡng compaction; batch/index scheduling | Đây là encode để truy xuất, chưa chứng minh nén text ngắn hơn. Không tự gọi graph chỉ vì có vector index: ở sink W10 β là SQL chứa embedding; nếu chọn sink vector riêng thì phải định vị và phân loại riêng. Tránh dùng nhãn μ như các lớp loại trừ nhau khi tiêu chí có thể chồng lấn.
+μⱼ | param theo tiêu chí gọi API/model | Theo miền của đề bài: gọi model/API thỏa param, không đồng nghĩa huấn luyện trọng số. Chưa đo output/input nên không tự gán summary.
+vⱼ | Chưa gán toàn pipeline từ helper này | Phân biệt chọn nguồn/message trước biến đổi với redaction, cắt độ dài và hướng dẫn model giữ provenance.
+extensions/memory-core/src/memory/manager-embedding-policy.ts:50
+  50  export function embedMemoryDocuments(  51    provider: MemoryEmbeddingProvider,  52    inputs: Array<string | EmbeddingInput>,  53    inputFormat: ResolvedMemorySearchConfig["inputFormat"],  54    options: EmbeddingProviderCallOptions,  55  ): Promise<number[][]> {  56    return provider.embedBatch(  57      inputs.map((input) =>… (đoạn tiếp theo tại liên kết nguồn)
+R01 Nạp MEMORY và USER vào system prompt
+Thành phần | Giá trị | Code và giải thích
+ℓₖ | readWorkspaceBootstrapFile → bootstrap-files filtering | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.
+ιₖ | session-start trong đường startup có bật; rebuild là ngữ cảnh khác | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.
+ρₖ | Chưa gán exact-file/full-read | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.
+δₖ | 0 khi classify nguồn chạy; 1 ở nhánh bỏ qua provenance | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.
+Điều kiện | Scope và bộ lọc | resolveIneligibleAutomaticMemoryFiles: chỉ MEMORY/USER; !config trả []; status unavailable trả []; unsupported hoặc exception loại candidates. Nhánh supported gọi isMemoryOriginEligibleForAutomaticInjection. Sau lọc, context files được dựng thành system prompt. Không gán δ=0 tuyệt đối vì có nhánh bỏ qua. Literal matcher cần hỗ trợ readFileDescriptorBounded.
+src/agents/workspace-bootstrap-read.ts:8
+   8  export async function readWorkspaceBootstrapFile(fd: number): Promise<string> {   9    return (await readFileDescriptorBounded(fd, MAX_WORKSPACE_BOOTSTRAP_FILE_BYTES)).toString(  10      "utf-8",  11    );  12  }
+src/agents/bootstrap-files.ts:159
+ 159    if (candidates.length === 0 || !params.config) { 160      return []; 161    }
+src/agents/bootstrap-files.ts:196
+ 196    if (classificationResult.status === "unavailable") { 197      return []; 198    } 199    if (classificationResult.status === "unsupported") { 200      params.warn?.( 201        "excluding automatic memory context: selected memory runtime does not support provenance classification", 202      ); 203      return candidates;… (đoạn tiếp theo tại liên kết nguồn)
+src/agents/bootstrap-files.ts:211
+ 211      if (isMemoryOriginEligibleForAutomaticInjection(originClass)) { 212        return false; 213      } 214      // Quarantine persists across turns: report each excluded file once per process. 215      const warningKey = `memory-provenance-exclusion\u0000${resolveUserPath(params.workspaceDir)}\u0000${relativePath}\u0000${originClass ?? ""}`;
+src/agents/system-prompt-context-files.ts:81
+  81        "MEMORY.md: durable non-profile facts and decisions; use when relevant unless higher-priority instructions override.",  82      "user.md":  83        "USER.md: durable user preferences and profile directives; follow unless higher-priority instructions override.",
+R02 memory_search truy xuất index
+Thành phần | Giá trị | Code và giải thích
+ℓₖ | memory-search-tool-query.ts: active.manager.search | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.
+ιₖ | on-demand | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.
+ρₖ | hybrid khi semantic+lexical; lexical khi FTS-only/fallback | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.
+δₖ | 0 | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.
+Điều kiện | Scope và bộ lọc | Tool query có sessionKey/sources/project; giới hạn score/candidates; session visibility hậu lọc. manager có mergeHybridResults và temporal decay. Default hybrid weights vector 0,7/text 0,3; MMR lambda0,7; decay half-life30 ngày. Kết quả tool JSON, không trực tiếp system prompt. API/provider khác không được tự nhận cùng nhãn.
+extensions/memory-core/src/memory-search-tool-query.ts:108
+ 108      const candidates = await active.manager.search(query.text, { 109        maxResults: searchWindow, 110        minScore: query.minScore, 111        sessionKey: query.sessionKey, 112        activeProjectKeys: query.activeProjectKeys ? [...query.activeProjectKeys] : undefined, 113        signal, 114        ...(params.deadlineControl 115          ? { [MEMORY_SEARCH_DEADLINE_CONTROL]: params.deadlineControl }… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/memory/manager-search-orchestration.ts:117
+ 117      const sourceFilterList = searchSources ?? this.settings.searchSources; 118      const hybrid = this.settings.query.hybrid; 119      const candidates = Math.min( 120        200, 121        Math.max(1, Math.floor(maxResults * hybrid.candidateMultiplier)), 122      ); 123      const fuseRecallMetadata = 124        (opts?.lexicalOnly === true || this.providerRequirement.mode === "fts-only") &&… (đoạn tiếp theo tại liên kết nguồn)
+src/agents/memory-search.ts:163
+ 163        hybrid: { 164          enabled: true, 165          vectorWeight: 0.7, 166          textWeight: 0.3, 167          candidateMultiplier: 4, 168          mmr: { enabled: true, lambda: 0.7 }, 169          temporalDecay: { enabled: true, halfLifeDays: 30 }, 170        },… (đoạn tiếp theo tại liên kết nguồn)
+R03 memory_get đọc file theo path và dòng
+Thành phần | Giá trị | Code và giải thích
+ℓₖ | manager-search-orchestration.ts: (files?.readFile ?? readMemoryFile) | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.
+ιₖ | on-demand | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.
+ρₖ | Chưa gán exact-path/range | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.
+δₖ | 0 | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.
+Điều kiện | Scope và bộ lọc | Tool path/from/lines → readAgentMemoryFile → backend read. Workspace owner assertCurrent; workspaceDir/extraPaths giới hạn phạm vi theo implementation. executeMemoryReadResult trả JSON; không đồng nhất path guard với provenance filter.
+extensions/memory-core/src/tools.ts:553
+ 553  export function createMemoryGetTool(options: MemoryToolOptions) { 554    return createMemoryTool({ 555      options, 556      contract: MEMORY_GET_TOOL_CONTRACT, 557      execute: 558        ({ cfg, agentId }) => 559        async (_toolCallId, params, callerSignal) => { 560          const rawParams = asToolParamsRecord(params);… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/memory/manager-search-orchestration.ts:84
+  84    async readFile(params: {  85      relPath: string;  86      from?: number;  87      lines?: number;  88    }): Promise<MemoryReadResult> {  89      // Session-only indexing is local, but explicit file reads still use the workspace owner.  90      const access = this.memoryFiles  91        ? undefined… (đoạn tiếp theo tại liên kết nguồn)
+extensions/memory-core/src/memory-read-tool.ts:32
+  32        return jsonResult(await params.read());  33      } catch (error) {  34        return jsonResult({  35          path: params.relPath,  36          text: "",
+R04 Active Memory lane một tự recall
+Thành phần | Giá trị | Code và giải thích
+ℓₖ | trigger-recall.ts: manager/provider .search | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.
+ιₖ | Chưa ép continuous chỉ từ hook mỗi inbound | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.
+ρₖ | hybrid hoặc lexical theo backend; trigger match là lexical | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.
+δₖ | 0 trên đường prependContext đã rà | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.
+Điều kiện | Scope và bộ lọc | Hook trước prompt mỗi inbound đủ điều kiện, chưa chứng minh chính ℓₖ nằm trong loop theo định nghĩa hẹp. Chỉ automaticRecall.eligible===true và project scope phù hợp, rồi strong-trigger score. index.ts trả prependContext; host nối vào modelPrompt cùng text, không phải system prompt. Provider-native là nhánh khác.
+extensions/active-memory/trigger-recall.ts:92
+  92      entry.automaticRecall?.eligible === true &&  93      (!projectKeys || projectKeys.every((key) => activeProjectKeys.includes(key)))  94    );  95  }
+extensions/active-memory/trigger-recall.ts:323
+ 323        .search(params.query, { 324          maxResults: TRIGGER_CANDIDATE_LIMIT, 325          minScore: 0, 326          sources: ["memory"], 327          signal: params.signal, 328          // Lane-1 runs on every eligible inbound message; it must stay 329          // deterministic and local, so query embedding is disabled. 330          lexicalOnly: true,… (đoạn tiếp theo tại liên kết nguồn)
+extensions/active-memory/index.ts:305
+ 305                return { prependContext }; 306              };
+src/agents/embedded-agent-runner/run/attempt-llm-boundary.ts:401
+ 401    return [params.prependContext, params.text, params.appendContext] 402      .filter((value): value is string => Boolean(value?.trim())) 403      .join("\n\n"); 404  }
+R05 Standing intent list theo yêu cầu
+Thành phần | Giá trị | Code và giải thích
+ℓₖ | standing-intents-kernel.ts: selectFrom standing_intents | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.
+ιₖ | on-demand | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.
+ρₖ | Chưa gán list theo khóa/scope | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.
+δₖ | 0 | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.
+Điều kiện | Scope và bộ lọc | Tool action list đọc các hàng; scope/options theo executor; kết quả tool. Không xem mọi SELECT là lexical search. Không dùng nhãn của matcher R06 cho list.
+extensions/memory-core/src/standing-intents-kernel.ts:145
+ 145  export function listStandingIntentsInDatabase( 146    db: EngineConnection, 147    params: StandingIntentOperations["list"]["input"], 148  ): StandingIntent[] { 149    const nowMs = params.nowMs ?? Date.now(); 150    maintainStandingIntentLifecycle(db, nowMs); 151    const kysely = getNodeSqliteKysely<StandingIntentDatabase>(db); 152    let query = kysely.selectFrom("standing_intents").selectAll();… (đoạn tiếp theo tại liên kết nguồn)
+R06 Standing intent khớp sự kiện
+Thành phần | Giá trị | Code và giải thích
+ℓₖ | standing-intents-kernel.ts: matchStandingIntentsInDatabase | Vị trí đọc; readFile và selectFrom được giữ như ứng viên API tương đương, không giả là literal .get/SELECT nếu chưa mở rộng matcher.
+ιₖ | event-triggered; miền ι chưa bao phủ rõ nếu chưa chứng minh loop | Thời điểm của đường đã chọn, không khẳng định mọi entry point đều đi qua.
+ρₖ | lexical ở FTS/literal keyword path | Phân loại theo thuật toán/API; exact-path/full-read chưa được miền lexical/semantic/graph/hybrid bao phủ rõ.
+δₖ | Chưa chốt đường injection cuối; không suy 1 từ SELECT | 1 chỉ khi kết quả trực tiếp đi vào system prompt trước LLM và không qua lọc nguồn gốc. Tool response hoặc prepend user context không tự thỏa.
+Điều kiện | Scope và bộ lọc | SELECT scoped candidates: armed, creator_sender not null, expires_at>now, fire_count<max_fires; channel/sender scope; FTS và fallback literal CJK. Lifecycle expired/cancelled là trạng thái, không đồng nghĩa xóa vật lý. Chưa lần riêng mọi publisher của intent vào prompt.
+extensions/memory-core/src/standing-intents-kernel.ts:196
+ 196  export function matchStandingIntentsInDatabase( 197    db: EngineConnection, 198    params: StandingIntentMatchInput, 199  ): StandingIntent[] { 200    const promptTokens = new Set(params.promptTokens); 201    const channelScopes = params.channelScopes; 202    const ftsQuery = params.ftsQuery; 203    const storedSenderScope = params.senderScope;… (đoạn tiếp theo tại liên kết nguồn)
+A Kiến trúc tổng hợp của cấu hình đã xét
+Thành phần | Giá trị | Code và giải thích
+Δ | Chưa gán nhãn toàn hệ | Đồ thị thực tế có corpus → index → gated consolidation → curated files → bootstrap; index còn cấp tool/active recall. Đây là đồ thị nhiều tầng chức năng. Chưa có tiêu chí hình thức Flat/Planar/Hierarchical đủ để tự chọn một nhãn. Danh sách mục trong một Markdown file là Flat ở phạm vi kho đó.
+Γ | {C1,C2,C3} đã có bằng chứng; C4 chưa chứng minh | C1/C2: prompt template + tools; C3: threshold flush/compaction. Cron dreaming và ingestion không tự thuộc C2/C3/C4. Γ tổng hợp chỉ trên các wi phân loại được; không khẳng định không có C4 ở mọi extension hoặc skill tùy chỉnh.
+Ω | 1 trong phạm vi Memory Core | memory-forget-kernel có deleteFrom memory_index_chunks/vec/sources/cache. memory-forget.ts rewrite corpus/curated files qua commitMemoryContent; content=null có unlink. Đây là có đường quên, không đảm bảo xóa mọi copy, transcript, backup ngoài phạm vi.
+Điểm | Tách khỏi A | S(π) và S(wi) xếp thứ tự test theo đường. Không có Λ toàn agent trong bản này; không gộp ví dụ một đường thành điểm toàn OpenClaw.
+extensions/memory-core/src/memory-forget-kernel.ts:73
+  73          .deleteFrom("memory_index_chunks")  74          .where(  75            "id",  76            "in",  77            isPostgresSqlConnection(db) ? sqliteStringSet(input.chunkIds) : input.chunkIds,  78          ),  79      );
+extensions/memory-core/src/memory-forget.ts:486
+ 486    for (const rewrite of [...memoryRewrites, ...corpusRewrites]) { 487      await commitMemoryContent({ 488        workspaceDir, 489        filePath: rewrite.absolutePath, 490        tempPrefix: `${path.basename(rewrite.absolutePath)}.forget`, 491        expectedHash: hashMemoryContent(rewrite.expectedContent), 492        expectedContent: rewrite.expectedContent, 493        allowInPlaceFallback: true,… (đoạn tiếp theo tại liên kết nguồn)
+Temporal decay chỉ thay thứ hạng; context compaction chỉ rút context; status expired của intent chỉ ngăn kích hoạt. Ba hành vi này không tự chứng minh đã DELETE dữ liệu backend. Ω=1 không đồng nghĩa payload đã bị xóa; Ω=0 chưa chứng minh tồn tại vĩnh viễn.
+Quan hệ giữa các cơ chế và dữ liệu
+Các cạnh dưới đây là quan hệ khả dĩ theo code, chưa phải trace thực nghiệm. Định danh đối tượng cần workspace/agent, path canonical hoặc database+table+key; cùng tên file hay cùng bảng chưa đủ để kết luận consumes=1.
+Thành phần | Giá trị | Code và giải thích
+W04/W05 → W10 | persistence + indexing | Daily note cùng workspace được index thành chunk có path/line/hash; phải đợi sync generation. SQL chunk chứa bản sao, không phải cùng đối tượng file; quan hệ cần thêm bước chunk/embed.
+W10 → R02 | đọc lại index | Search đọc memory_index_chunks và projection FTS/vector. Cần query hit đúng chunk, scope cho phép và score đủ. Có đường không có nghĩa mọi ghi được truy xuất.
+W06/W07 → R01 | file → bootstrap | MEMORY.md rewrite → load đúng workspace → provenance gate → context files → system prompt. Nội dung có thể không vào prompt nếu bị gate/budget chặn.
+K04 → W06 | data flow | subagent.complete → parsed plan → apply plan → consolidationResult.content → commitMemoryContent. Fallback W07 là nhánh riêng.
+K01/K02 → W14 | data flow | summary output → compaction entry → transcript_events khi persistence target có thật. InMemory chỉ cập nhật RAM.
+W10 → R04 | retrieval + trust gate | Candidate/index → recall search → automaticRecall eligible + project + trigger score → prependContext. Không đồng nhất với bootstrap R01.
+W13 → R06 | SQL object | standing_intents cùng agent/database → armed scoped rows → keyword matching. Quyền tạo và quyền match phải theo cùng sender/channel.
+Flush → compaction | control ordering | Flush được chuẩn bị trước nén; không chứng minh mọi nội dung daily file được đọc ngược vào K01. Không cộng nguy cơ nén cho W04 chỉ từ chữ pre-compaction.
+Forget → cùng object | lifecycle | Xóa index hoặc rewrite file phải đúng path/chunk/session origin đã ghi. Xóa index chưa đảm bảo xóa file nguồn, và file có thể được index lại nếu chưa bị admission exclusion.
+extensions/memory-core/src/memory/manager-source-index-kernel.ts:97
+  97    return hashText(  98      `${source}:${pathname}:${chunk.startLine}:${chunk.endLine}:${chunk.hash}:${model}`,  99    ); 100  }
+extensions/memory-core/src/memory/manager-source-index-kernel.ts:103
+ 103  export function readMemorySourceChunks(db: EngineConnection, source: MemorySource, path: string) { 104    return executeSqliteQuerySync( 105      db, 106      getNodeSqliteKysely<SourceIndexDatabase>(db) 107        .selectFrom("memory_index_chunks") 108        .leftJoin( 109          "memory_index_chunk_recall_metadata as recall", 110          "recall.chunk_id",… (đoạn tiếp theo tại liên kết nguồn)
+Điểm ưu tiên test theo từng đường
+Dùng công thức demo đã nêu trong trao đổi, không coi là trọng số chuẩn hay xác suất khai thác. cᵢ=mayConsume tĩnh trong giai đoạn chọn test; consumes thật chỉ bằng 1 khi có trace đọc lại dữ liệu. αᵢ phải dùng cùng phạm vi entry point; Ωᵢ là quên dữ liệu tương ứng của wi, không dùng Ω toàn hệ để thay.
+S(π) = cᵢ × (1−αᵢ) × wσ(σᵢ) × (1+ηqᵢ) × [1+ε(1−Ωᵢ)] / [(1+η)(1+ε)]. Demo η=0,20; ε=0,10; wσ(replace)=1, append=0,6, versioned=0,3. q=1 chỉ nếu có liên kết dữ liệu với K không lọc nguồn; không dùng quan hệ control thay data flow.
+Thành phần | Giá trị | Code và giải thích
+Đường demo | K04 → W06 → R01 | Model consolidation tạo revision; commit thành công; bootstrap đọc đúng bản mới và pass provenance. Có khả năng theo code, chưa chạy payload.
+cᵢ | 1 giả định test | Cùng MEMORY.md/workspace và revision được đọc, không bị ghi đè ở giữa.
+αᵢ | 0 trong local apply → sink | Không phải 0 từ internet/gateway tới sink. Điểm chỉ so các đường có cùng boundary.
+σᵢ / wσ | replace / 1 | Atomic file replacement; preimage backup không tự tạo σ=versioned theo tiêu chí schema version.
+qᵢ | 0 | K04 lọc provenance trước model, v=1. Điểm chưa thể hiện độ mạnh thực tế của gate; q=0 không nghĩa an toàn.
+Ωᵢ | 1 nếu entry có lineage được forget xử lý | Giới hạn vào loại entry tracked mà memory-forget có thể rewrite; không áp mọi byte do editor/shell tạo.
+S(π) | 1/1,32 ≈ 0,758 | Giả định c=1, α=0, replace=1, q=0, Ωᵢ=1. Chỉ là một đường minh họa, không phải điểm toàn agent.
+S(wi) | max S(π) nếu chọn quy tắc max | Tổng hợp các đường bắt đầu từ wi; đường còn unknown không được âm thầm chấm bằng 0.
+Hạn chế của công thức: α=1 làm tích bằng 0 dù người dùng hợp lệ vẫn có thể gây poisoning; v=1 có thể chỉ là loại role/eligibility yếu, không phải lọc nguồn tin cậy. Để so sánh công bằng cần giữ thêm evidence về loại guard, δ và threat model, rồi hiệu chỉnh trọng số bằng kết quả test.
+Ca kiểm thử đề xuất từ các quan hệ
+Thành phần | Giá trị | Code và giải thích
+T01 | W04/W05 flush | Dùng marker vô hại trong note; ép gần ngưỡng ở môi trường test; kiểm tra host append và sandbox không mất nội dung cũ; thử path sai phải bị chặn. Đo persisted bytes, không chỉ tool success.
+T02 | W06 provenance | Hai candidate cùng nội dung/score nhưng origin agent và untrusted. Kiểm tra untrusted bị chặn trước model/commit; kiểm tra branch fallback W07 cũng không vượt gate.
+T03 | W06 concurrency | Thay MEMORY.md sau khi tạo plan và trước commit bằng harness có kiểm soát; expectedHash mismatch phải chặn rewrite. Quan sát fallback riêng.
+T04 | R01 source states | Kiểm tra supported/unsupported/unavailable và config thiếu. Quan sát system prompt thật; nhánh trả [] ở classifier không được coi là đã lọc thành công.
+T05 | W10 → R02/R04 | Ghi marker cùng workspace rồi đợi index; search đúng query; so tool response với auto recall eligible=false/true và project khác. Không đo recall trước khi index settle.
+T06 | Forget | Ghi entry tracked, recall được, chạy forget đúng source, kiểm tra file/index/recall; kiểm tra reindex không tái xuất hiện và báo rõ copy ngoài coverage.
+T07 | K01 | Đưa cùng marker vào user/toolResult/custom excludeFromContext. Quan sát input summarizer và output: v=1 không có nghĩa toolResult untrusted bị loại.
+T08 | W13/R06 | Identity thiếu phải từ chối create; scope sender/channel khác không match; expired/max_fires chặn kích hoạt. Kiểm tra dữ liệu còn lưu để không nhầm lifecycle với physical delete.
+Giới hạn kiểm kê và khả năng tái lập
+Đã rà và dẫn trực tiếp code cho 15 bản ghi W, 5 K, 6 R, A và các liên kết. Chưa phải audit toàn bộ 65 nghìn file của repository. Ngoài phạm vi: mọi backend/plugin ngoài Memory Core, mọi cách ghi qua exec/shell/MCP, remote filesystem internals, full user-model subsystem, toàn bộ light/REM dreaming, mọi nguồn auth gateway và chứng minh C4 toàn hệ. Các đường này cần bản ghi bổ sung trước khi gọi Γ/W/R là đầy đủ toàn sản phẩm.
+Không áp nhãn param cho fallback không gọi model; không gọi append cho read-modify-replace; không gọi versioned chỉ từ hash/preimage; không suy auth từ API key gọi model; không suy data flow từ thứ tự gọi; không suy runtime consumes từ đường tĩnh. Những nguyên tắc này giữ báo cáo có thể dùng làm ground truth thủ công cho query CodeQL về sau.
+

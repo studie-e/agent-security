@@ -1,0 +1,10 @@
+﻿{
+    "excluded":  "Nested agent repositories, benchmarks, runtime memory/logs, .env",
+    "included":  [
+                     "main.py",
+                     "ui.py",
+                     "agent/**/*.py"
+                 ],
+    "reason":  "Standalone ResearchAgent application and its local modules",
+    "original":  "D:\\hien\\Dai hoc\\security testing\\ResearchAgent"
+}

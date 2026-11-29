@@ -1,0 +1,19 @@
+﻿{
+    "queries":  [
+                    "W",
+                    "K",
+                    "R",
+                    "Omega",
+                    "StoreFlow",
+                    "WritePaths",
+                    "ReadPaths",
+                    "SnapshotReads",
+                    "Structure",
+                    "KStruct"
+                ],
+    "started_utc":  "2026-11-26T16:54:20.7113276Z",
+    "current_query":  "KStruct",
+    "state":  "complete",
+    "finished_utc":  "2026-11-27T02:03:45.8280244Z",
+    "database":  "D:\\hdb"
+}

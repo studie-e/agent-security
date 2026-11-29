@@ -1,0 +1,23 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-27T05:08:05.5985906Z",
+    "evaluator_launcher_pid":  30760,
+    "state":  "complete",
+    "queries":  [
+                    "Structure",
+                    "ForwardEdges",
+                    "W",
+                    "R",
+                    "Omega",
+                    "SnapshotReads",
+                    "ReadPaths"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\python_acceptance_db",
+    "language":  "python",
+    "started_utc":  "2026-11-27T05:02:05.0521911Z",
+    "current_query":  "aggregate",
+    "runner_pid":  13472,
+    "query_timeout_seconds":  300
+}

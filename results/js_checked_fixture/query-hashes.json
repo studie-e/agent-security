@@ -1,0 +1,58 @@
+﻿[
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\AgentCore.qll",
+        "Hash":  "4042D4DC97C424CBE9773E08B0C620B9403D2FFAF02A98EB2EE92D417EDDD5D7"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\extraction.yml",
+        "Hash":  "B079534E25AA2355077097C1D3969686D7B29A8841C2777978218ABA1D78B0B9"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\Flows.qll",
+        "Hash":  "D2CEB554D6154371B57A00AC1D3D77E9E3D5944E5E371E6B0550ADCB0A3E8294"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\K.ql",
+        "Hash":  "29DEA3B3A77EDB10CECE221E261AFA0D6972C4C4FD4C7091677AA8B862953B2A"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\Omega.ql",
+        "Hash":  "459938A202321CF356C31BCE1447E8D1D703912E22B58BA8F35A11D8CFFF94ED"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\Paths.qll",
+        "Hash":  "A6514A8079655B63378DFE7255566AC44CD07D6C02134F8D1219012A0A2A4947"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\qlpack.yml",
+        "Hash":  "AAE62039FC5170FECD8DD244B65BE6F891BBC1100B2B2A29B3746B1066CE8B73"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\R.ql",
+        "Hash":  "9ACF1452AB5CCA69C1AA17D8C5C6DE0F667579C08607491949D7C98491844564"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\ReadPaths.ql",
+        "Hash":  "980CEE5DDA184189FA63CBCD97CBD44BF1253D7CA985F7FFDFF580E96850977C"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\StoreFlow.ql",
+        "Hash":  "B6BDC2D46020292521D5E35B6CAE20D7519F84D912F1A95128363AAFD15EDB86"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\Structure.ql",
+        "Hash":  "00A10F9033074493D7F1BE135C5F6974B7747383B0D4EB11AD4ACB5FF49022DF"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\W.ql",
+        "Hash":  "C219105FD35FC4107A3279FB3925E70AFA54880D408BD4BDA24A2BD3B3308EFC"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\WritePaths.ql",
+        "Hash":  "EB00913509FE49CB15FDFD750E6CFCCA67F360D65C9AA4B4B23D0D5CE2A6512D"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\js_checked_fixture\\query-pack\\WStruct.ql",
+        "Hash":  "370072FA4E9C64590C772EFC4ABA1A0ACFFA1C76AAD8EA241192D58B808D939B"
+    }
+]

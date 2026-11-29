@@ -1,0 +1,89 @@
+{
+  "language": "javascript-typescript",
+  "status": "partial-evidence",
+  "analysis_confidence": "partial",
+  "missing_queries": [],
+  "Delta": null,
+  "Gamma": null,
+  "Omega": null,
+  "Lambda": null,
+  "Lambda_prime": null,
+  "memory_stores": [
+    "file:lit:memory.txt",
+    "sql:db:lit:facts.db:table:facts"
+  ],
+  "store_identity_level": "static keys only; runtime identity and scope not proven",
+  "observed_delete_matches": [
+    "file:lit:memory.txt"
+  ],
+  "n_writes": 3,
+  "n_unique_write_sites": 3,
+  "n_memory_writes": 2,
+  "n_reads": 3,
+  "n_reads_to_llm": 3,
+  "n_compression_candidates": 3,
+  "n_delete_candidates": 1,
+  "cross_store_flows": [
+    [
+      "file:lit:memory.txt",
+      "sql:db:lit:facts.db:table:facts"
+    ]
+  ],
+  "limitations": [
+    "No path found is not proof of absence. Unknown is not safe or zero.",
+    "Static-key matches are candidates, not runtime consumes or same-object proof.",
+    "Channels, auth, prompt role, filtering and deletion coverage are not fully verified.",
+    "No whole-agent architecture or risk score is inferred from incomplete observations.",
+    "Counts are CSV rows and unique sink keys, not independent mechanisms or vulnerabilities."
+  ],
+  "W": [
+    {
+      "l": "agent.ts:8",
+      "fn": "run",
+      "k_i": "unknown",
+      "sources": "unknown",
+      "tau_i": "unknown",
+      "phi_i": "unknown",
+      "phi_why": "unmodeled",
+      "beta": "file",
+      "sigma": "replace",
+      "alpha_i": "unknown",
+      "store": "lit:memory.txt",
+      "memory": 1,
+      "Lambda_i": null,
+      "Lambda_prime_i": null
+    },
+    {
+      "l": "agent.ts:11",
+      "fn": "run",
+      "k_i": "unknown",
+      "sources": "unknown",
+      "tau_i": "unknown",
+      "phi_i": "unknown",
+      "phi_why": "unmodeled",
+      "beta": "file",
+      "sigma": "replace",
+      "alpha_i": "unknown",
+      "store": "lit:copy.txt",
+      "memory": 0,
+      "Lambda_i": null,
+      "Lambda_prime_i": null
+    },
+    {
+      "l": "agent.ts:14",
+      "fn": "run",
+      "k_i": "unknown",
+      "sources": "unknown",
+      "tau_i": "unknown",
+      "phi_i": "unknown",
+      "phi_why": "unmodeled",
+      "beta": "sql",
+      "sigma": "unknown",
+      "alpha_i": "unknown",
+      "store": "db:lit:facts.db:table:facts",
+      "memory": 1,
+      "Lambda_i": null,
+      "Lambda_prime_i": null
+    }
+  ]
+}

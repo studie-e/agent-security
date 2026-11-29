@@ -1,0 +1,49 @@
+{
+  "Delta": "Flat",
+  "Gamma": [],
+  "Omega": 0,
+  "Lambda": 0.4,
+  "Lambda_prime": 0.4,
+  "memory_stores": [
+    "vector:coll:agent_memory"
+  ],
+  "cross_store_flows": [],
+  "n_writes": 2,
+  "n_memory_writes": 2,
+  "W": [
+    {
+      "l": "agent/embedding.py:65",
+      "fn": "add_documents",
+      "k_i": "-",
+      "sources": "",
+      "tau_i": "1",
+      "phi_i": "LLM",
+      "phi_why": "guard@main.py:189;guard@main.py:250",
+      "beta": "vector",
+      "sigma": "append",
+      "alpha_i": "0",
+      "store": "coll:agent_memory",
+      "memory": 1,
+      "consumed": 1,
+      "Lambda_i": 0.4,
+      "Lambda_prime_i": 0.4
+    },
+    {
+      "l": "agent/embedding.py:65",
+      "fn": "add_documents",
+      "k_i": "-",
+      "sources": "llm+memory+user",
+      "tau_i": "1",
+      "phi_i": "LLM",
+      "phi_why": "guard@main.py:189;guard@main.py:250",
+      "beta": "vector",
+      "sigma": "append",
+      "alpha_i": "0",
+      "store": "coll:agent_memory",
+      "memory": 1,
+      "consumed": 1,
+      "Lambda_i": 0.4,
+      "Lambda_prime_i": 0.4
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+"l","fn","callee","nested","theta_j","mu_j","nu_j"
+"agent.ts:26","compress","summarize","unknown","unknown","llm","unknown"
+"agent.ts:28","manual","compress","unknown","manual","llm","unknown"
+"agent.ts:29","customEvent","compress","unknown","trigger:queue_pressure","llm","unknown"

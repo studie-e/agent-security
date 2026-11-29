@@ -1,0 +1,7 @@
+"read_at","beta","store","root","root_call","operation","iota_k","rho_k","via"
+"agent/embedding.py:69","vector","coll:agent_memory","chat","ui.py:35","chat","other","semantic","codeql"
+"agent/embedding.py:70","vector","?","chat","ui.py:35","chat","other","lexical","codeql"
+"agent/embedding.py:74","vector","?","peek","agent/embedding.py:74","peek","other","lexical",""
+"agent/input_layer.py:49","file","param:file_path","_handle_file","agent/input_layer.py:49","_handle_file","other","scan",""
+"agent/input_layer.py:56","file","param:image_path","_handle_image","agent/input_layer.py:56","_handle_image","other","scan",""
+"agent/tools.py:127","file","param:file_path","_read_file","agent/tools.py:127","_read_file","other","scan",""

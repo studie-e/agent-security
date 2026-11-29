@@ -1,5 +1,0 @@
-"write_at","store","root","root_call","operation"
-"agent.py:79","coll:episodic","chat","agent.py:124","compress"
-"agent.py:57","table:facts","chat","agent.py:118","save_fact"
-"store.py:44","call:_path_for","chat","agent.py:124","compress"
-"store.py:44","call:_path_for","lambda","store.py:81","memory_tool"

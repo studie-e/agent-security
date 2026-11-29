@@ -1,0 +1,60 @@
+ĐỐI CHIẾU RESEARCHAGENT VỚI MÃ NGUỒN THỰC TẾ
+Ngày: 27/11/2026, UTC+7
+
+Kết luận: pipeline chạy thành công, nhưng kết quả chưa đủ đúng/đủ để dùng làm đánh giá kiến trúc hoặc điểm rủi ro.
+Đã kiểm tra SHA256: 12/12 file main.py, ui.py và agent/*.py hiện tại khớp snapshot đã phân tích.
+Đây là rà soát mã tĩnh, không chạy agent, không gọi model và không chứng minh bằng trace runtime. Không thay đổi rule hoặc CSV của lượt đã chạy.
+
+1. W: có bắt đúng sink Chroma, nhưng đếm lặp và bỏ sót backend.
+- embedding.py:65 self.col.add(documents=texts, ids=ids, metadatas=metas) là một call site ghi vector; append là phù hợp với thao tác này.
+- Hai dòng W.csv đều trỏ cùng call site và cùng store. primWrite() đưa cả documents và metadatas thành data(), làm sources khác nhau. Đây không phải hai cơ chế ghi độc lập. A.n_writes=2 và n_memory_writes=2 đang đếm dòng, không phải sink duy nhất.
+- memory.py:91-92 mở file chế độ w rồi json.dump(self.episodes, f): ghi thay toàn bộ JSON nhật ký, bị bỏ sót. Logic thêm event không biến primitive này thành append-file.
+- memory.py:19 self.history.append và :81 self.episodes.append là ghi RAM qua thuộc tính instance; chưa được mô hình RAM chỉ xét global variable bao phủ.
+- Điều kiện lưu Chroma thực tế: main.py:263 important=len(output)>200, memory.py:131-133 if important -> long.save. Đây là chính sách deterministic dựa vào độ dài đầu ra, không có lời gọi model riêng quyết định có lưu hay không. Nhãn phi=LLM chỉ có thể hiểu theo nghĩa rộng phụ thuộc kết quả model; phi_why hiện không giải thích guard important và không đủ để chấm theo DOCX.
+- alpha=0 phù hợp đoạn local chat -> save không thấy kiểm tra identity, không được suy thành toàn hệ không có auth. Kênh '-' là chưa phân loại, không chứng minh không có cơ chế ghi.
+
+2. R: có một đường recall đúng, nhưng có false positive và false negative.
+- embedding.py:69 self.col.query(query_texts=[query], n_results=k) -> :70-71 lấy documents -> memory.py:123 -> main.py:195-203 ghép context -> :235 think -> brain.py:137 user message -> :174 -> :311 Groq. to_llm=1 và semantic tại :69 có bằng chứng mã nguồn.
+- embedding.py:70 results.get('documents', ...) là đọc dict kết quả, không phải truy xuất backend lần thứ hai. Nhãn vector/lexical tại đây là false positive do fromModule() lan qua mọi member/return.
+- embedding.py:74 có thao tác peek thật, nhưng query bám .get phía sau và gán lexical, store='?'; cần mô hình peek là đọc collection không tìm kiếm, phân biệt với dict.get.
+- embedding.py:44 là truy vấn thử 'test' để kiểm tra dimension, kết quả bị bỏ đi. session-start và to_llm=0 phù hợp; đây không phải cơ chế recall vào prompt.
+- input_layer.py:49 đọc nội dung upload -> AgentInput.content -> main.py:176-180 -> query -> LLM nếu không bị guard/bypass chặn. to_llm=0 bỏ sót đường có thể xảy ra.
+- tools.py:127 read_text -> brain.py:219-220 tool_map['read_file'] -> :243-245 message -> lượt model tiếp theo. to_llm=0 cũng bỏ sót đường khả dĩ qua dispatch động.
+- ShortTermMemory.get (:23-24) -> main.py:232-238 -> brain.py:134-136 cung cấp history cho model; R không ghi nhận đọc RAM này.
+- delta=1 tại recall chỉ diễn đạt 'có taint tới LLM không qua barrier được mô hình hóa'. DOCX yêu cầu trực tiếp vào system prompt: recall ở đây vào role=user, nên phải là 0 theo tiêu chí đó. Không có bước kiểm tra provenance của recall trên đường đã rà; guard injection trước đó kiểm tra input, không kiểm tra context vừa recall.
+- R.csv gán search continuous, ReadPaths.csv lại gán other cho đường UI. CLI gọi chat trong vòng lặp main.py:303-316, UI là callback; cần phân loại theo từng đường và kiểm tra hợp nhãn. Hiện còn bất nhất giữa hai output.
+
+3. K=0: hợp lý trong phạm vi nén lịch sử bằng LLM, không chứng minh không có biến đổi/rút gọn.
+- Không thấy đường tóm tắt/compaction lịch sử bằng LLM trong main.py -> Brain -> MemoryManager đang dùng.
+- memory.py:20-21 cắt history còn 20 message theo mặc định; :84-87 cắt episodic còn 80% khi vượt 10000 event; đây là truncation/retention deterministic.
+- embedding.py:27 SentenceTransformer.encode biến text thành embedding, không phải tóm tắt context. Nếu miền K của đặc tả bao gồm vectorization, cần ghi nhận riêng.
+- agent/multi_agent.py có import summarize, nhưng không nằm trên entry path main.py/ui.py đã rà; không dùng tên import để khẳng định có cơ chế nén bộ nhớ hoạt động.
+
+4. Omega: nhận ra hai delete_collection nhưng mất định danh kho.
+- embedding.py:50 xóa collection khi gặp lỗi dimension/InvalidArgumentError trong init; có đường gọi từ constructor.
+- embedding.py:77 clear cũng xóa collection. Chưa thấy caller của clear trên đường CLI/UI, nên reachable=1 không chứng minh tính năng xóa được giao diện cung cấp.
+- Cả hai gọi delete_collection('agent_memory'), nhưng Omega.csv store='?' vì collectionName() chỉ lấy tên từ handle tạo collection, không lấy đối số API delete_collection.
+- aggregate.py chỉ ghép delete đúng key với memory_stores. Vì '?' != 'coll:agent_memory', A.Omega=0. Không thể dùng số 0 này kết luận không có xóa. Nếu định nghĩa Omega là tồn tại cơ chế xóa kho này thì code có bằng chứng là 1; không có nghĩa luôn xóa được hoặc xóa mọi bản sao.
+- memory.py:103 log_file.unlink bị bỏ sót; cleanup_old_sessions có code nhưng chưa thấy được gọi tự động.
+- main.py:268-270 reset chỉ xóa short-term RAM, không xóa Chroma hay nhật ký.
+
+5. StoreFlow và SnapshotReads.
+- Đường recall -> model output -> lưu lại Chroma là khả dĩ; một self-flow của collection là hợp lý ở mức taint tĩnh, chưa phải runtime consumes.
+- Flow từ vector:? tại embedding.py:70 là hệ quả nhận nhầm dict.get, không phải kho thứ hai.
+- Ba SnapshotReads đều structural-candidate, không phải dữ liệu cache đã chứng minh. Query test tại :44 bỏ kết quả; self.col được gán handle ở :38/:53, không phải payload query. Cả ba không đủ điều kiện làm bằng chứng snapshot recall.
+
+6. A và điểm.
+- Vector agent_memory là một kho có đọc lại vào LLM: đúng phần này.
+- Định danh coll:agent_memory bỏ qua persist_dir/user_id. memory.py:39-40 tách đường lưu theo user, nên chưa được gộp mọi user chỉ theo tên collection.
+- Flat chỉ mô tả đồ thị kho mà query phát hiện; mã có short-term RAM, long-term Chroma và episodic JSON. Chưa có cơ sở áp Flat cho toàn hệ, cũng không tự đổi sang Hierarchical khi thiếu định nghĩa và cạnh.
+- Lambda=0.4/Lambda_prime=0.4 không dùng làm kết luận rủi ro: Omega bị ghép sai, W bị đếm lặp, coverage thiếu, và công thức chưa được tài liệu thống nhất ở cấp toàn agent.
+
+Ưu tiên sửa tổng quát (chưa sửa trong lượt review này):
+1) Tách API handle khỏi giá trị dict trả về; nhận dạng SDK method theo receiver chính xác.
+2) Gộp các data argument của cùng write site; bảo toàn danh tính store và scope.
+3) Hỗ trợ json.dump qua file handle, instance RAM, Path.unlink và delete_collection(name).
+4) Cải thiện data flow qua dispatcher, object fields và phân biệt role của prompt.
+5) Ràng buộc bằng chứng snapshot vào kết quả thực sự được gán; thống nhất R/ReadPaths.
+6) Giữ unknown khi chưa chứng minh; không tính điểm toàn hệ từ trường còn thiếu/sai.
+
+Không thể tính precision/recall chung từ các số CSV hiện tại vì chưa có ground truth đầy đủ cùng đơn vị (sink/path/mechanism) và cùng phạm vi backend.

@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "scope": "step 1a: vector API boundaries, write-source aggregation, JSON serialization and collection deletion",
+  "checks": [
+    "ResearchAgent: unique Chroma sink, JSON write, dictionary false positive removed, recall preserved, peek corrected, delete identity resolved",
+    "R: identical to existing regression results (5 rows)",
+    "KStruct: identical to existing regression results (8 rows)"
+  ],
+  "research_counts": {
+    "W": 2,
+    "R": 6,
+    "Omega": 2
+  },
+  "remaining": [
+    "instance RAM and Path.unlink through iterators",
+    "scoped store identities",
+    "prompt-role and snapshot semantics",
+    "Hermes read-to-LLM flow",
+    "aggregation and performance"
+  ],
+  "note": "No A.json generated from this partial rerun. Existing scores remain unvalidated."
+}

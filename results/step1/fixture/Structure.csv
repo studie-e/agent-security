@@ -1,0 +1,8 @@
+"kind","l","fn","info"
+"Omega","fixture.py:19","forget","vector:coll:facts physical"
+"Omega","fixture.py:22","forget_positional","vector:coll:facts physical"
+"R","fixture.py:12","recall","vector:coll:facts semantic ι="
+"R","fixture.py:16","inspect_records","vector:coll:facts scan ι="
+"W","fixture.py:9","write_record","vector:coll:facts append"
+"W","fixture.py:26","write_json","file:lit:events.json replace"
+"W","fixture.py:31","append_json","file:lit:events.jsonl append"

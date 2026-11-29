@@ -1,0 +1,21 @@
+﻿{
+    "analyzed_source":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\source",
+    "finished_utc":  "2026-11-27T10:13:12.6870898Z",
+    "state":  "complete",
+    "queries":  [
+                    "Structure",
+                    "KStruct",
+                    "W",
+                    "K",
+                    "R",
+                    "Omega",
+                    "StoreFlow",
+                    "WritePaths",
+                    "ReadPaths",
+                    "SnapshotReads"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\researchagent_v2\\db",
+    "started_utc":  "2026-11-27T10:03:31.6851455Z",
+    "current_query":  "aggregate",
+    "source":  "D:\\hien\\Dai hoc\\security testing\\ResearchAgent"
+}

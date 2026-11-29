@@ -1,0 +1,5 @@
+"l","fn","beta","store","how_deleted","reachable"
+"store.py:49","remove","file","call:_path_for","logical",1
+"agent.py:98","forget_old","vector","coll:episodic","physical",0
+"regression.py:79","cleanup_collection","vector","coll:agent_memory","physical",0
+"regression.py:102","delete_log","file","lit:log.json","physical",0

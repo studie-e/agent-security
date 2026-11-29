@@ -1,0 +1,3 @@
+"from_store","to_store","flow_kind","read_at","write_at"
+"file:lit:memory.txt","sql:db:lit:facts.db:table:facts","memory->write","agent.ts:10","agent.ts:15"
+"file:lit:memory.txt","file:lit:copy.txt","memory->write","agent.ts:10","agent.ts:12"

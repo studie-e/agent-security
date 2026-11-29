@@ -1,0 +1,83 @@
+{
+  "language": "python",
+  "status": "partial-evidence",
+  "analysis_confidence": "partial",
+  "missing_queries": [],
+  "Delta": null,
+  "Gamma": null,
+  "Omega": null,
+  "Lambda": null,
+  "Lambda_prime": null,
+  "memory_stores": [
+    "vector:coll:agent_memory"
+  ],
+  "store_identity_level": "static keys only; runtime identity and scope not proven",
+  "observed_delete_matches": [
+    "vector:coll:agent_memory"
+  ],
+  "n_writes": 3,
+  "n_unique_write_sites": 3,
+  "n_memory_writes": 1,
+  "n_reads": 12,
+  "n_reads_to_llm": 2,
+  "n_compression_candidates": 0,
+  "n_delete_candidates": 4,
+  "cross_store_flows": [],
+  "limitations": [
+    "No path found is not proof of absence. Unknown is not safe or zero.",
+    "Static-key matches are candidates, not runtime consumes or same-object proof.",
+    "Channels, auth, prompt role, filtering and deletion coverage are not fully verified.",
+    "No whole-agent architecture or risk score is inferred from incomplete observations.",
+    "Counts are CSV rows and unique sink keys, not independent mechanisms or vulnerabilities."
+  ],
+  "W": [
+    {
+      "l": "agent/embedding.py:65",
+      "fn": "add_documents",
+      "k_i": "-",
+      "sources": "llm+memory+user",
+      "tau_i": "1",
+      "phi_i": "LLM",
+      "phi_why": "guard@main.py:189;guard@main.py:250",
+      "beta": "vector",
+      "sigma": "append",
+      "alpha_i": "0",
+      "store": "coll:agent_memory",
+      "memory": 1,
+      "Lambda_i": null,
+      "Lambda_prime_i": null
+    },
+    {
+      "l": "agent/memory.py:19",
+      "fn": "add",
+      "k_i": "-",
+      "sources": "llm+memory+user",
+      "tau_i": "1",
+      "phi_i": "LLM",
+      "phi_why": "guard@main.py:189;guard@main.py:250",
+      "beta": "ram",
+      "sigma": "append",
+      "alpha_i": "0",
+      "store": "unresolved:instance:agent/memory.py:13:history",
+      "memory": 0,
+      "Lambda_i": null,
+      "Lambda_prime_i": null
+    },
+    {
+      "l": "agent/memory.py:92",
+      "fn": "record",
+      "k_i": "-",
+      "sources": "llm+memory+user",
+      "tau_i": "1",
+      "phi_i": "LLM",
+      "phi_why": "guard@main.py:189;guard@main.py:250",
+      "beta": "file",
+      "sigma": "replace",
+      "alpha_i": "0",
+      "store": "attr:log_file",
+      "memory": 0,
+      "Lambda_i": null,
+      "Lambda_prime_i": null
+    }
+  ]
+}

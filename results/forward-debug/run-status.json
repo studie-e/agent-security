@@ -1,0 +1,18 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-27T04:58:54.6207065Z",
+    "evaluator_launcher_pid":  39264,
+    "state":  "complete",
+    "queries":  [
+                    "ForwardDiagnostics",
+                    "ForwardEdges"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\forward-debug-db",
+    "language":  "python",
+    "started_utc":  "2026-11-27T04:57:50.8504599Z",
+    "current_query":  "aggregate",
+    "runner_pid":  31596,
+    "query_timeout_seconds":  180
+}

@@ -1,0 +1,20 @@
+﻿{
+    "evaluator_launcher_pid":  8932,
+    "state":  "interrupted",
+    "queries":  [
+                    "Structure",
+                    "ForwardEdges",
+                    "W",
+                    "R",
+                    "Omega",
+                    "SnapshotReads",
+                    "ReadPaths"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\step3-fixture-db",
+    "language":  "python",
+    "started_utc":  "2026-11-27T04:52:48.6899177Z",
+    "current_query":  "W",
+    "runner_pid":  8964,
+    "query_timeout_seconds":  300,
+    "error":  "Test runner restart after fixing Windows ExitCode collection; these trial outputs are not accepted."
+}

@@ -1,0 +1,12 @@
+[
+    {
+        "Algorithm":  "SHA256",
+        "Hash":  "78826660C7F37E55CD049709D8C84FBEC99E51D3F55003A6D74BD7DEC220120A",
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core\\AgentCore.qll"
+    },
+    {
+        "Algorithm":  "SHA256",
+        "Hash":  "A9C0B5FEAB5C728481428B2415CA22060D77BC99F9953094CF28436206B93F36",
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\core\\W.ql"
+    }
+]

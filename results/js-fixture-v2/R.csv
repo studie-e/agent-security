@@ -1,0 +1,5 @@
+"l","fn","iota_k","rho_k","delta_k","to_llm","beta","store"
+"agent.ts:10","run","unknown","scan","unknown",1,"file","lit:memory.txt"
+"agent.ts:13","run","unknown","scan","unknown",1,"sql","db:lit:facts.db:table:facts"
+"agent.ts:18","callbackRead","unknown","scan","unknown",1,"file","lit:memory.txt"
+"agent.ts:32","piAiRead","unknown","scan","unknown",1,"file","lit:pi_memory.txt"

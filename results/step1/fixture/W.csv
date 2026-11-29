@@ -1,0 +1,4 @@
+"l","fn","k_i","sources","tau_i","phi_i","phi_why","beta","sigma","alpha_i","store"
+"fixture.py:9","write_record","-","-","0","1","-","vector","append",0,"coll:facts"
+"fixture.py:26","write_json","-","-","0","1","-","file","replace",0,"lit:events.json"
+"fixture.py:31","append_json","-","-","0","1","-","file","append",0,"lit:events.jsonl"

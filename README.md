@@ -34,3 +34,27 @@ Khi một agent cần mô hình riêng, đặt nó trong file riêng; không s�
 ## Kiểm chứng
 `testagent/` gồm `agent.py` và `store.py` (kho file dùng ghi nguyên tử, staticmethod, registry lambda,
 annotation, snapshot qua `self.X`); giá trị kỳ vọng ghi trong comment.
+
+## ReadPaths và guard nén
+
+ReadPaths.csv liệt kê lần đọc theo gốc, call site và thao tác; iota_k chọn một nhãn theo thứ tự rebuild, session-start, continuous, on-demand, other. Nhãn dựa trên gốc và lời gọi trực tiếp, không gộp ngữ cảnh từ các caller khác; đường qua wrapper sâu có thể còn mang nhãn other.
+
+Guard của K chỉ xét tại điểm nén, tối đa hai mức caller và phần việc chính trong callee trực tiếp. Giá trị số phải thuộc phép so sánh có tên ngưỡng hoặc len; đây vẫn là heuristic, không suy ra được cấu hình runtime. Tên method nén cho phép tối đa ba đích khi resolve thất bại; method khác vẫn giữ một đích.
+
+KStruct.ql dùng chung Compression.qll với K.ql nhưng không import Flows hoặc tính nu_j. ReadPaths có thêm nhận diện session-start theo dominance tại call site của entry. Cột via trong ReadPaths/WritePaths hiện chỉ mô tả cạnh root_call tới operation; chuỗi rỗng là lần đọc trực tiếp tại root. Không dùng cột này để suy ra toàn bộ đường gọi chỉ có cạnh CodeQL.
+
+Chạy check-regression.ps1 với tham số Python trỏ tới interpreter để tạo database fixture, chạy truy vấn và kiểm tra CSV. check_regression.py ghi mọi khác biệt giữa hợp nhãn ReadPaths và R vào results/read-context-differences.csv. Nhãn other theo từng đường có thể cùng tồn tại với nhãn khác, trong khi R chỉ trả other nếu không có nhãn nào.
+
+## Conservative structural reports
+
+K/KStruct preserve explicit trigger, reason and event string arguments as trigger:<value>; force=True takes priority as manual. Numeric and timing guards are exported separately as guard_evidence. Missing inferred thresholds are unknown, not infinity. Trigger metadata is a caller claim, not proof that the event occurred.
+
+ReadPaths and WritePaths now exclude edges supported only by method-name coincidence, including intermediate edges. This can miss dynamic dispatch. The via column still describes only the first edge; it is not a whole-path CodeQL-only score. WritePaths exports selector and in_loop for its reported root call, not every branch in downstream functions.
+
+SnapshotReads reports structural candidates with origin_backend, store, origin_at and field. These are not automatically included in R or A: co-location of a store read and a field assignment does not prove data dependence. R uses a dedicated read-to-LLM taint configuration. The dict.fromkeys model is restricted to the builtin API, not arbitrary user methods of that name.
+Taint fallback now also requires type/receiver evidence; name-only edges remain structural candidates for K but do not transmit taint. List/tuple starred unpack propagates content taint into the resulting container. This loses precision at container-element granularity and remains an over-approximation.
+
+SnapshotFlow is opt-in diagnostics. Supply a headerless CSV of source locations using --external=selectedSource=<file.csv>. It reports reachable expression/return nodes and does not force an LLM classification. Runtime-generated forwarding methods using importlib/getattr are not automatically connected by matching string literals; unresolved dispatch can leave to_llm=0 even when prompt construction is reachable. A zero means not established by this analysis, not proof of absence.
+## JavaScript and TypeScript
+
+Bộ query riêng ở core-js/ hỗ trợ Node filesystem, SQLite prepared statements và một số SDK LLM. Xem core-js/README.md để biết phạm vi, giới hạn và cách chạy run-js.ps1. Kết quả JS dùng aggregate-js.py; không đưa CSV có unknown vào aggregate.py của Python. Lambda chưa đủ dữ kiện được giữ null.

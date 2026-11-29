@@ -1,0 +1,20 @@
+﻿{
+    "source":  "D:\\hien\\Dai hoc\\security testing\\openclaw",
+    "finished_utc":  "2026-11-27T04:34:05.4981326Z",
+    "queries":  [
+                    "Structure",
+                    "W",
+                    "R",
+                    "K",
+                    "Omega",
+                    "StoreFlow",
+                    "ReadPaths",
+                    "WritePaths"
+                ],
+    "started_utc":  "2026-11-26T18:53:49.0990439Z",
+    "current_query":  "W",
+    "state":  "interrupted",
+    "language":  "javascript-typescript",
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw_js\\db",
+    "error":  "Run ended without completing W; no evaluator process remains. Cause not established."
+}

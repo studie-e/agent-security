@@ -1,0 +1,6 @@
+"l","fn","iota_k","rho_k","delta_k","to_llm","beta","store"
+"agent.py:44","recall","continuous+on-demand","semantic",1,1,"vector","coll:episodic"
+"agent.py:71","load_profile","session-start","lexical",1,1,"sql","table:facts"
+"store.py:43","_mutate","continuous+on-demand","scan",0,0,"file","call:_path_for"
+"store.py:54","load","session-start","scan",1,1,"file","call:_path_for"
+"regression.py:62","load","other","scan",1,1,"file","lit:cache.txt"

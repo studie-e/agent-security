@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AgentCore.qll — lõi tổng quát để trích xuất W, K, R, A từ mã nguồn agent Python.
  *
  * Nguyên tắc: không dùng tên riêng của bất kỳ agent nào. Lõi chỉ dựa trên
@@ -42,9 +42,9 @@ string compressNamePattern() { result = "(?i).*(compress|compact|summari[sz]e|co
 /** API nén dữ liệu nhị phân của thư viện chuẩn, không phải nén ngữ cảnh */
 string binaryCompressModule() { result = ["zlib", "gzip", "bz2", "lzma", "zstandard", "zstd", "brotli", "lz4", "snappy"] }
 
-string thresholdNamePattern() { result = "(?i).*(threshold|limit|budget|max_|window|ceiling|cap|pressure).*" }
+string thresholdNamePattern() { result = "(?i)(.*_)?(threshold|limit|budget|max|window|ceiling|cap|pressure|count)(_.*)?" }
 
-string timeNamePattern() { result = "(?i).*(idle|elapsed|seconds|interval|timeout|_time|_ts|age).*" }
+string timeNamePattern() { result = "(?i)(.*_)?(idle|elapsed|seconds|interval|timeout|time|ts|age)(_.*)?" }
 
 string deleteVerbPattern() { result = "(?i)^_?(remove|delete|forget|evict|purge|prune|clear|reset|drop|expire).*" }
 
@@ -100,22 +100,22 @@ string attrAssignedClass(string a) {
 Function methodOf(string cls, string m) { result = classNamed(cls).getAMethod() and result.getName() = m }
 
 /** Cạnh gọi bổ sung cho lời gọi method mà CodeQL không resolve (do kiểu động) */
-predicate fallbackEdge(CallNode c, Function f) {
+predicate fallbackEdgeKind(CallNode c, Function f, string kind) {
   not Dispatch::resolveCall(c, _, _) and
   exists(Attribute fn, string m | fn = c.getNode().getFunc() and m = fn.getName() |
-    exists(Parameter p |
+    kind = "annotation" and exists(Parameter p |
       fn.getObject().(Name).getVariable() = p.getVariable() and f = methodOf(annotatedClass(p), m)
     )
     or
-    f = methodOf(attrAssignedClass(fn.getObject().(Attribute).getName()), m)
+    kind = "attr-assign" and f = methodOf(attrAssignedClass(fn.getObject().(Attribute).getName()), m)
     or
     // tên method duy nhất trong toàn repo (heuristic dựng call graph cho ngôn ngữ động)
-    not m.regexpMatch("__.*__") and
+    kind = "unique-name" and not m.regexpMatch("__.*__") and
     f.getName() = m and f.isMethod() and
-    strictcount(Function g | g.getName() = m and g.isMethod()) <= maxNameTargets()
+    (if m.regexpMatch(compressNamePattern()) then strictcount(Function g | g.getName() = m and g.isMethod()) <= 3 else strictcount(Function g | g.getName() = m and g.isMethod()) <= maxNameTargets())
     or
     // self.m(...) / cls.m(...): method của lớp bao quanh (kể cả staticmethod, classmethod)
-    exists(Function encl, Class cls |
+    kind = "self" and exists(Function encl, Class cls |
       encl = c.getScope() and cls = encl.getScope() and
       fn.getObject().(Name).getVariable() = encl.getArg(0).getVariable() and
       f = cls.getAMethod() and f.getName() = m
@@ -123,7 +123,60 @@ predicate fallbackEdge(CallNode c, Function f) {
   )
 }
 
-predicate edge(CallNode c, Function f) { Dispatch::resolveCall(c, f, _) or fallbackEdge(c, f) }
+predicate fallbackEdge(CallNode c, Function f) { fallbackEdgeKind(c, f, _) }
+/** Finite local handler maps: targets must be bound methods in the actual dictionary. */
+predicate localDispatchEdge(CallNode c, Function target) {
+  exists(Subscript indexed, DataFlow::Node mapping, Dict handlers, Attribute method,
+         Function owner, Class cls |
+    indexed = c.getNode().getFunc() and mapping.asExpr() = indexed.getObject() and
+    mapping.getALocalSource().asExpr() = handlers and method = handlers.getAValue() and
+    owner = c.getScope() and owner.getScope() = cls and
+    method.getObject().(Name).getVariable() = owner.getArg(0).getVariable() and
+    target = cls.getAMethod() and target.getName() = method.getName())
+}
+/** Verified importlib/getattr resolver, parameter positions retained. */
+predicate reflectiveResolver(Function resolver, int modulePos, int namePos) {
+  exists(API::CallNode lookup, API::CallNode imported, Parameter mp, Parameter np |
+    lookup = API::builtin("getattr").getACall() and lookup.getScope() = resolver and
+    imported = API::moduleImport("importlib").getMember("import_module").getACall() and
+    lookup.getArg(0) = imported and
+    imported.getArg(0).asExpr().(Name).getVariable() = mp.getVariable() and
+    lookup.getArg(1).asExpr().(Name).getVariable() = np.getVariable() and
+    mp = resolver.getArg(modulePos) and np = resolver.getArg(namePos))
+}
+predicate forwardingFactory(Function factory, int modulePos, int namePos) {
+  exists(Function inner, Function resolver, CallNode resolve, Call invoke, int mi, int ni,
+         Parameter mp, Parameter np, Return ret |
+    inner.getScope() = factory and resolve.getScope() = inner and
+    Dispatch::resolveCall(resolve, resolver, _) and reflectiveResolver(resolver, mi, ni) and
+    invoke.getFunc() = resolve.getNode() and invoke.getScope() = inner and
+    resolve.getArg(mi).getNode().(Name).getVariable() = mp.getVariable() and
+    resolve.getArg(ni).getNode().(Name).getVariable() = np.getVariable() and
+    mp = factory.getArg(modulePos) and np = factory.getArg(namePos) and
+    ret.getScope() = factory and ret.getValue().getASubExpression*().(Name).getId() = inner.getName())
+}
+predicate literalForwardEdge(CallNode c, Function target) {
+  exists(Class cls, AssignStmt binding, Name method, CallNode make, Function factory,
+         int mi, int ni, string mod, string name, Attribute access, Function owner |
+    binding.getScope() = cls and method = binding.getATarget() and
+    make.getNode() = binding.getValue() and Dispatch::resolveCall(make, factory, _) and
+    forwardingFactory(factory, mi, ni) and
+    mod = make.getArg(mi).getNode().(StringLiteral).getText() and
+    name = make.getArg(ni).getNode().(StringLiteral).getText() and
+    target.getScope() instanceof Module and target.getName() = name and
+    (target.getLocation().getFile().getRelativePath() = mod.replaceAll(".", "/") + ".py"
+     or target.getLocation().getFile().getRelativePath() = mod.replaceAll(".", "/") + "/__init__.py") and
+    access = c.getNode().getFunc() and access.getName() = method.getId() and
+    owner = c.getScope() and owner.getScope() = cls and
+    access.getObject().(Name).getVariable() = owner.getArg(0).getVariable())
+}
+string edgeKind(CallNode c, Function f) {
+  Dispatch::resolveCall(c, f, _) and result = "codeql"
+  or fallbackEdgeKind(c, f, result)
+  or literalForwardEdge(c, f) and result = "literal-forwarder"
+  or localDispatchEdge(c, f) and result = "local-dispatch"
+}
+predicate edge(CallNode c, Function f) { exists(edgeKind(c, f)) }
 
 predicate calls(Function a, Function b) { exists(CallNode c | c.getScope() = a and edge(c, b)) }
 
@@ -141,8 +194,12 @@ ControlFlowNode argFor(CallNode c, Function f, Parameter p) {
   (
     result = c.getArgByName(p.getName())
     or
-    exists(int off |
-      (if isReceiverParam(f.getArg(0)) and c.getFunction() instanceof AttrNode then off = 1 else off = 0) and
+    literalForwardEdge(c, f) and
+    (p.getPosition() = 0 and result = c.getFunction().(AttrNode).getObject()
+     or p.getPosition() > 0 and result = c.getArg(p.getPosition() - 1))
+    or
+    exists(int off | not literalForwardEdge(c, f) and
+      (if isReceiverParam(f.getArg(0)) and (c.getFunction() instanceof AttrNode or localDispatchEdge(c,f)) then off = 1 else off = 0) and
       result = c.getArg(p.getPosition() - off)
     )
   )
@@ -150,7 +207,7 @@ ControlFlowNode argFor(CallNode c, Function f, Parameter p) {
 
 /** Bước luồng qua các cạnh gọi bổ sung (đối số -> tham số, return -> kết quả gọi) */
 predicate fallbackFlowStep(DataFlow::Node a, DataFlow::Node b) {
-  exists(CallNode c, Function f | fallbackEdge(c, f) |
+  exists(CallNode c, Function f | (fallbackEdge(c, f) or literalForwardEdge(c,f) or localDispatchEdge(c,f)) and pathEdge(c, f) |
     exists(Parameter p |
       not isReceiverParam(p) and
       a.asCfgNode() = argFor(c, f, p) and
@@ -301,6 +358,22 @@ string pathKey(DataFlow::Node p) {
 /* ======================================================================
  * 5. Primitive ghi
  * ==================================================================== */
+predicate persistentField(Attribute field, Class cls) {
+  field.getObject().(Name).getId() = "self" and field.getScope().getScope() = cls and
+  exists(Return ret, Attribute exported |
+    ret.getScope().getScope() = cls and exported = ret.getValue() and
+    exported.getObject().(Name).getId() = "self" and exported.getName() = field.getName()) and
+  exists(DataFlow::MethodCallNode mutate, Attribute target |
+    target = mutate.getObject().asExpr() and target.getScope().getScope() = cls and
+    target.getObject().(Name).getId() = "self" and target.getName() = field.getName() and
+    mutate.getMethodName() = ["append", "extend", "insert", "update"])
+}
+
+string fieldKey(Attribute field, Class cls) {
+  result = "unresolved:instance:" + cls.getLocation().getFile().getRelativePath() + ":" +
+    cls.getLocation().getStartLine() + ":" + field.getName()
+}
+
 string sqlText(SqlExecution e) {
   result = literalIn(e.getSql().getALocalSource().asExpr())
   or
@@ -315,9 +388,22 @@ API::Node fromModule(string mod) {
   result = fromModule(mod).getReturn()
 }
 
+/** SDK handles may come from factories, never from query payloads or dictionaries. */
+API::Node vectorHandle() {
+  result = API::moduleImport(vectorModule())
+  or result = vectorHandle().getAMember()
+  or result = vectorHandle().getMember([
+    "Client", "PersistentClient", "EphemeralClient", "HttpClient", "AsyncHttpClient",
+    "QdrantClient", "AsyncQdrantClient", "Pinecone", "MilvusClient", "Collection",
+    "connect", "connect_to_local", "connect_to_custom", "connect_to_weaviate_cloud",
+    "get_or_create_collection", "create_collection", "get_collection", "Index",
+    "open_table", "create_table"
+  ]).getReturn()
+}
+
 string collectionName(DataFlow::CallCfgNode call) {
   exists(API::CallNode mk |
-    mk = fromModule(vectorModule()).getMember(["get_or_create_collection", "create_collection", "get_collection", "Index", "open_table"]).getACall() and
+    mk = vectorHandle().getMember(["get_or_create_collection", "create_collection", "get_collection", "Index", "open_table"]).getACall() and
     call = mk.getReturn().getAMember().getACall() and
     result = mk.getParameter(0, "name").asSink().asExpr().(StringLiteral).getText()
   )
@@ -342,6 +428,27 @@ Function liftScope(ControlFlowNode n) {
  *   site = điểm ghi primitive; key = khoá kho ("?" nếu chưa biết)
  */
 predicate primWrite(ControlFlowNode site, DataFlow::Node data, string key, string backend, string mode) {
+  // Instance state exported by another method is a RAM-store candidate.
+  exists(DataFlow::MethodCallNode w, Attribute field, Class cls |
+    field = w.getObject().asExpr() and persistentField(field, cls) and
+    w.getMethodName() = ["append", "extend", "insert", "update"] and
+    site = w.asCfgNode() and data = w.getArg(_) and backend = "ram" and
+    key = fieldKey(field, cls) and
+    (if w.getMethodName() = "update" then mode = "replace" else mode = "append")
+  )
+  or
+  // Serialization writes through the supplied file handle, not its return value.
+  exists(API::CallNode dump, API::CallNode opened, string m |
+    dump = API::moduleImport("json").getMember("dump").getACall() and
+    opened = API::builtin("open").getACall() and
+    dump.getParameter(1, "fp").asSink() = opened.getReturn().getAValueReachableFromSource() and
+    data = dump.getParameter(0, "obj").asSink() and site = dump.asCfgNode() and
+    m = opened.getParameter(1, "mode").asSink().asExpr().(StringLiteral).getText() and
+    m.regexpMatch(".*[wax+].*") and backend = "file" and
+    key = pathKey(opened.getParameter(0, "file").asSink()) and
+    (if m.matches("%a%") then mode = "append" else mode = "replace")
+  )
+  or
   // file: open(path, mode).write(...)
   exists(API::CallNode openCall, DataFlow::CallCfgNode w, string m |
     openCall = API::builtin("open").getACall() and
@@ -383,9 +490,12 @@ predicate primWrite(ControlFlowNode site, DataFlow::Node data, string key, strin
   // vector DB
   exists(DataFlow::CallCfgNode w, string meth |
     meth = ["add", "upsert", "update", "add_texts", "add_documents", "insert"] and
-    w = fromModule(vectorModule()).getMember(meth).getACall() and
+    w = vectorHandle().getMember(meth).getACall() and
     site = w.asCfgNode() and backend = "vector" and
-    (data = w.getArgByName(["documents", "texts", "embeddings", "metadatas", "points", "vectors"]) or data = w.getArg(0)) and
+    // Prefer content-bearing argument; metadata-only rows would duplicate the content row.
+    (data = w.getArgByName(["documents", "texts", "points", "vectors"]) or
+     (not exists(w.getArgByName(["documents", "texts", "points", "vectors"])) and
+      (data = w.getArgByName("embeddings") or data = w.getArg(0)))) and
     (key = "coll:" + collectionName(w) or not exists(collectionName(w)) and key = "?") and
     (if meth = ["upsert", "update"] then mode = "replace" else mode = "append")
   )
@@ -468,6 +578,11 @@ class MemWrite extends ControlFlowNode {
  * 6. Primitive đọc (cùng cơ chế nâng)
  * ==================================================================== */
 predicate primRead(ControlFlowNode site, string key, string backend, string strategy) {
+  exists(Attribute field, Class cls, Return ret |
+    persistentField(field, cls) and ret.getValue().getASubExpression*() = field and
+    site.getNode() = field and key = fieldKey(field, cls) and backend = "ram" and strategy = "scan"
+  )
+  or
   // open(path) ở chế độ đọc
   exists(API::CallNode o, string m |
     o = API::builtin("open").getACall() and site = o.asCfgNode() and
@@ -475,6 +590,15 @@ predicate primRead(ControlFlowNode site, string key, string backend, string stra
     not m.regexpMatch(".*[wax].*") and
     (if exists(o.getParameter(0, "file").asSink()) then key = pathKey(o.getParameter(0, "file").asSink()) else key = "?") and
     backend = "file" and strategy = "scan"
+  )
+  or
+  // json.load(f) / json.loads(s): treat as file read when fp arg resolves to an open() handle
+  exists(API::CallNode jload, API::CallNode opened |
+    jload = API::moduleImport("json").getMember("load").getACall() and
+    opened = API::builtin("open").getACall() and
+    jload.getParameter(0, "fp").asSink() = opened.getReturn().getAValueReachableFromSource() and
+    site = jload.asCfgNode() and backend = "file" and strategy = "scan" and
+    key = pathKey(opened.getParameter(0, "file").asSink())
   )
   or
   // Path.read_text / read_bytes
@@ -495,10 +619,10 @@ predicate primRead(ControlFlowNode site, string key, string backend, string stra
   )
   or
   exists(DataFlow::CallCfgNode r, string meth |
-    meth = ["query", "get", "search", "similarity_search", "similarity_search_with_score", "max_marginal_relevance_search", "hybrid", "near_text"] and
-    r = fromModule(vectorModule()).getMember(meth).getACall() and site = r.asCfgNode() and backend = "vector" and
+    meth = ["query", "get", "peek", "search", "similarity_search", "similarity_search_with_score", "max_marginal_relevance_search", "hybrid", "near_text"] and
+    r = vectorHandle().getMember(meth).getACall() and site = r.asCfgNode() and backend = "vector" and
     (key = "coll:" + collectionName(r) or not exists(collectionName(r)) and key = "?") and
-    (if meth = "get" then strategy = "lexical" else if meth = "hybrid" then strategy = "hybrid" else strategy = "semantic")
+    (if meth = "peek" then strategy = "scan" else if meth = "get" then strategy = "lexical" else if meth = "hybrid" then strategy = "hybrid" else strategy = "semantic")
   )
 }
 
@@ -533,10 +657,27 @@ class MemRead extends ControlFlowNode {
  * 7. Xoá / quên (Ω)
  * ==================================================================== */
 predicate deleteOp(ControlFlowNode site, string backend, string key, string how) {
+  // pathlib glob results are paths even where the bundled type model loses iterator elements.
+  exists(For loop, FileSystemAccess glob, Call iterator, DataFlow::MethodCallNode unlink |
+    iterator = loop.getIter() and glob.asExpr() = iterator and
+    calleeName(iterator) = ["glob", "rglob", "iterdir"] and
+    unlink.getMethodName() = "unlink" and
+    unlink.getObject().asExpr().(Name).getVariable() = loop.getTarget().(Name).getVariable() and
+    site = unlink.asCfgNode() and backend = "file" and how = "physical" and
+    key = "unresolved:glob:" + loc(glob.asCfgNode())
+  )
+  or
   // xoá vật lý
   exists(FileSystemAccess a, Call c |
     a.asCfgNode() = site and c = site.getNode() and calleeName(c) = ["remove", "unlink", "rmtree", "rmdir"] and
     backend = "file" and key = pathKey(a.getAPathArgument()) and how = "physical"
+  )
+  or
+  // Path(...).unlink() — instance method on pathlib.Path, not caught by FileSystemAccess model
+  exists(DataFlow::MethodCallNode unlinkCall |
+    unlinkCall.getMethodName() = "unlink" and site = unlinkCall.asCfgNode() and
+    not unlinkCall.getObject().asExpr().(Name).getVariable() instanceof GlobalVariable and
+    backend = "file" and key = pathKey(unlinkCall.getObject()) and how = "physical"
   )
   or
   exists(SqlExecution e, string sql |
@@ -545,8 +686,20 @@ predicate deleteOp(ControlFlowNode site, string backend, string key, string how)
   )
   or
   exists(DataFlow::CallCfgNode d |
-    d = fromModule(vectorModule()).getMember(["delete", "delete_collection"]).getACall() and site = d.asCfgNode() and
+    d = vectorHandle().getMember("delete").getACall() and site = d.asCfgNode() and
     backend = "vector" and (key = "coll:" + collectionName(d) or not exists(collectionName(d)) and key = "?") and how = "physical"
+  )
+  or
+  exists(API::CallNode d |
+    d = vectorHandle().getMember("delete_collection").getACall() and site = d.asCfgNode() and
+    backend = "vector" and how = "physical" and
+    (exists(DataFlow::Node nameArg |
+       nameArg = d.getParameter(0, "name").asSink() |
+       key = "coll:" + nameArg.getALocalSource().asExpr().(StringLiteral).getText()
+     ) or not exists(DataFlow::Node nameArg |
+       nameArg = d.getParameter(0, "name").asSink() and
+       exists(nameArg.getALocalSource().asExpr().(StringLiteral))
+     ) and key = "?")
   )
   or
   // xoá logic: hàm mang động từ xoá dẫn tới một lệnh ghi lại cùng kho
@@ -621,10 +774,10 @@ string staticInt(Expr o) {
 }
 
 /** Phân loại guard ngưỡng: giá trị tĩnh nếu có; "dynamic" nếu là ngưỡng tính lúc chạy; "time" nếu theo thời gian */
-string guardKind(ConditionBlock cb) {
-  exists(Expr c | c = conditionOf(cb) |
+string guardExprKind(Expr condition) {
+  exists(Expr c | c = condition |
     exists(Compare k | k = c.getASubExpression*() |
-      result = staticInt(k.getASubExpression())
+      exists(Expr o | o = k.getASubExpression*() | o.(Name).getId().regexpMatch(thresholdNamePattern()) or o.(Attribute).getName().regexpMatch(thresholdNamePattern()) or calleeName(o) = "len") and result = staticInt(k.getASubExpression())
       or
       not exists(staticInt(k.getASubExpression())) and
       exists(Expr o | o = k.getASubExpression() |
@@ -640,6 +793,8 @@ string guardKind(ConditionBlock cb) {
     result = "dynamic"
   )
 }
+
+string guardKind(ConditionBlock cb) { result = guardExprKind(conditionOf(cb)) }
 
 predicate isThresholdGuard(ConditionBlock cb) { exists(guardKind(cb)) }
 
@@ -747,16 +902,33 @@ predicate agentTaintStep(DataFlow::Node a, DataFlow::Node b) {
   exists(LlmApiCall l | b = l and a = llmInput(l))
   or
   exists(DataFlow::MethodCallNode m | b = m and a = m.getObject() |
-    m.getMethodName() = ["fetchall", "fetchone", "fetchmany", "json", "read", "readline", "readlines", "get", "model_dump", "to_dict", "decode", "items", "values"]
+    // "get" on a dict result of an SDK call is propagated below; exclude generic dict.get
+    // to prevent query payloads from masquerading as vector store handles.
+    m.getMethodName() = ["fetchall", "fetchone", "fetchmany", "json", "read", "readline", "readlines", "model_dump", "to_dict", "decode", "items", "values"]
   )
   or
   exists(DataFlow::AttrRead r | b = r and a = r.getObject() |
     r.getAttributeName() = ["content", "text", "choices", "message", "output", "output_text", "data", "documents", "results", "arguments", "tool_calls"]
   )
   or
+  // "get" on a vector query result only: avoids false-positives from plain dict.get calls
+  exists(DataFlow::MethodCallNode m |
+    b = m and a = m.getObject() and m.getMethodName() = "get" |
+    exists(DataFlow::CallCfgNode qcall |
+      qcall = vectorHandle().getMember(["query", "search", "similarity_search"]).getACall() and
+      a.getALocalSource().asCfgNode() = qcall.asCfgNode()
+    )
+  )
+  or
+  exists(API::CallNode c | c = API::builtin("dict").getMember("fromkeys").getACall() and b = c and a = c.getParameter(0, "iterable").asSink())
+  or
   fallbackFlowStep(a, b)
   or
   classFieldStep(a, b)
+  or
+  exists(Starred unpack, Expr container |
+    (unpack = container.(List).getAnElt() or unpack = container.(Tuple).getAnElt()) and
+    a.asExpr() = unpack.getValue() and b.asExpr() = container)
 }
 
 /**
@@ -780,4 +952,23 @@ predicate isFilterOutput(DataFlow::Node n) {
 
 string loc(ControlFlowNode n) {
   result = n.getLocation().getFile().getRelativePath() + ":" + n.getLocation().getStartLine()
+}
+
+/** Path reports exclude edges supported only by name coincidence. */
+predicate pathEdge(CallNode c, Function f) {
+  exists(string kind | kind = edgeKind(c, f) and kind != "unique-name")
+}
+predicate pathCalls(Function caller, Function callee) {
+  exists(CallNode c | c.getScope() = caller and pathEdge(c, callee))
+}
+predicate pathAncestor(Function f, Function target) {
+  targetFn(target) and pathCalls(f, target)
+  or exists(Function mid | pathCalls(f, mid) and pathAncestor(mid, target))
+}
+string selector(CallNode c) {
+  exists(If branch, Compare comparison, StringLiteral value |
+    branch.getScope() = c.getScope() and branch.getAStmt().contains(c.getNode()) and
+    comparison = branch.getTest().getASubExpression*() and
+    value = comparison.getASubExpression*() |
+    result = comparison.toString() + ":" + value.getText())
 }
