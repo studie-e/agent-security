@@ -36,6 +36,18 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(case["evidence"][0]["l"], "agent.py:8")
         self.assertIsNone(case["adapter"])
 
+    def test_history_requires_reviewed_write_and_read_on_the_same_declaration(self):
+        key = "unresolved:instance:agent/memory.py:13:history"
+        write = dict(l="agent/memory.py:19", fn="add", beta="ram", sigma="append", store=key)
+        read = dict(l="agent/memory.py:24", fn="get", beta="ram", store=key,
+                    to_llm="1", prompt_evidence="")
+        tables = {"W": [write], "R": [read], "K": []}
+        case, = derive_cases("researchagent", tables)
+        self.assertEqual(case["adapter"], "research-history")
+        self.assertEqual(derive_cases("hermes", tables), [])
+        write["store"] = key.replace(":13:", ":40:")
+        self.assertEqual(derive_cases("researchagent", tables), [])
+
 
 if __name__ == "__main__":
     unittest.main()

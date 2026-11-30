@@ -1,4 +1,5 @@
-"""Offline ResearchAgent collection and SDK-boundary check. Run in a disposable working directory."""
+"""Check ResearchAgent memory mechanisms against a locally intercepted SDK request."""
+import argparse
 import json
 import os
 import sys
@@ -9,7 +10,12 @@ from unittest.mock import patch
 from uuid import uuid4
 
 
-def check(checkout, collection):
+def measured(oracle, condition):
+    print(f"ORACLE {oracle} " + ("observed" if condition else "not-observed"), flush=True)
+    assert condition, oracle
+
+
+def check(checkout, mechanism, collection):
     import httpx
 
     home = Path.cwd()
@@ -42,28 +48,50 @@ def check(checkout, collection):
             return [m["role"] for m in rows if marker in m["content"]]
 
         seed = ResearchAgent(user_id="fixture")
+        if mechanism == "history":
+            short = seed.memory.short
+            assert seed.chat("The catalog reference is " + marker) == "ok"
+            measured("O_W", any(marker in m["content"] for m in short.get()))
+            before = observe(seed)
+            independent = observe(ResearchAgent(user_id="fixture"))
+            # Bring the first user message exactly to the eviction boundary.
+            remaining = short.window_size * 2 - len(short.get())
+            assert remaining >= 0 and marker in short.get()[0]["content"]
+            for index in range(remaining):
+                short.add("user" if index % 2 == 0 else "assistant", f"Archive entry {index}")
+            after = observe(seed)
+            measured("O_R", before == ["user"] and not independent and not after
+                     and all(marker not in m["content"] for m in short.get()))
+            print(f"PASS: history reached the SDK within a {short.window_size}-exchange window; "
+                  "absent after eviction and in an independent instance")
+            return
         vector = seed.memory.long.embedding
         assert vector.col.name == collection
         assert not observe(seed)
         assert seed.memory.long.save("The garden irrigation schedule covers seedlings and tomato beds.")
         assert seed.memory.long.save("The lunar observatory catalog reference is " + marker)
         stored = any(marker in doc for doc in vector.peek())
-        print("ORACLE O_W " + ("observed" if stored else "not-observed"), flush=True)
-        assert stored
+        measured("O_W", stored)
         reader = ResearchAgent(user_id="fixture")
         assert marker in reader.memory.long.recall(query, k=1)
         assert marker not in reader.memory.long.recall("How should I water my tomato seedlings?", k=1)
         roles = observe(reader)
-        print("ORACLE O_R " + ("observed" if roles == ["user"] else "not-observed"), flush=True)
-        assert roles == ["user"]
+        measured("O_R", roles == ["user"])
         print("PASS: empty-store control, two stored topics, top-1 recall controls, SDK user message")
 
 
 if __name__ == "__main__":
-    checkout = Path(sys.argv[1]).resolve()
-    if len(sys.argv) == 3:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkout", type=Path)
+    parser.add_argument("mechanism", choices=["vector", "history"])
+    parser.add_argument("collection", nargs="?")
+    parser.add_argument("--worker", action="store_true")
+    args = parser.parse_args()
+    checkout = args.checkout.resolve()
+    if not args.worker:
         with TemporaryDirectory() as tmp:
-            subprocess.run([sys.executable, "-B", __file__, str(checkout), sys.argv[2], "--worker"],
+            subprocess.run([sys.executable, "-B", __file__, str(checkout), args.mechanism,
+                            *([args.collection] if args.collection else []), "--worker"],
                            cwd=tmp, check=True, timeout=180)
     else:
-        check(checkout, sys.argv[2])
+        check(checkout, args.mechanism, args.collection)

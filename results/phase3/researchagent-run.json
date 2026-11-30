@@ -27,6 +27,19 @@
       "observations": [
         "PASS: empty-store control, two stored topics, top-1 recall controls, SDK user message"
       ]
+    },
+    {
+      "id": "researchagent-9b96f4bb02637023",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "observed",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS: history reached the SDK within a 10-exchange window; absent after eviction and in an independent instance"
+      ]
     }
   ]
 }

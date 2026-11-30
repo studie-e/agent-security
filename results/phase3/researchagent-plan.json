@@ -44,6 +44,34 @@
         "O_R"
       ],
       "id": "researchagent-19fe6833b8ed72bc"
+    },
+    {
+      "mechanism": "short-term-history",
+      "adapter": "research-history",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "agent/memory.py:19",
+          "fn": "add",
+          "beta": "ram",
+          "store": "unresolved:instance:agent/memory.py:13:history",
+          "sigma": "append"
+        },
+        {
+          "table": "R",
+          "l": "agent/memory.py:24",
+          "fn": "get",
+          "store": "unresolved:instance:agent/memory.py:13:history",
+          "to_llm": "1"
+        }
+      ],
+      "setup": "Use the reviewed ShortTermMemory binding; start one conversation and an independent instance.",
+      "check": "Inspect SDK history before and after the configured window fills, and in the fresh instance.",
+      "oracles": [
+        "O_W",
+        "O_R"
+      ],
+      "id": "researchagent-9b96f4bb02637023"
     }
   ]
 }

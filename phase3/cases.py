@@ -43,6 +43,21 @@ def derive_cases(agent, tables):
     cases = []
     for r in tables["R"]:
         kinds = {value.partition("@")[0] for value in r["prompt_evidence"].split("|")}
+        # This unresolved key points to a declaration. The reviewed adapter checks
+        # whether the exact live ShortTermMemory instance supplies the request.
+        if (agent == "researchagent" and r["beta"] == "ram" and r["fn"] == "get"
+                and r["to_llm"] == "1" and r["l"].rpartition(":")[0] == "agent/memory.py"
+                and r["store"].startswith("unresolved:instance:agent/memory.py:") and r["store"].endswith(":history")):
+            for w in tables["W"]:
+                if (w["beta"] == "ram" and w["store"] == r["store"] and w["fn"] == "add"
+                        and w["sigma"] == "append" and w["l"].rpartition(":")[0] == "agent/memory.py"):
+                    cases.append({
+                        "mechanism": "short-term-history", "adapter": "research-history",
+                        "evidence": [evidence("W", w, "beta", "store", "sigma"), evidence("R", r, "store", "to_llm")],
+                        "setup": "Use the reviewed ShortTermMemory binding; start one conversation and an independent instance.",
+                        "check": "Inspect SDK history before and after the configured window fills, and in the fresh instance.",
+                        "oracles": ["O_W", "O_R"],
+                    })
         if r["beta"] == "file" and {"named-builder-return", "named-builder-field-write"} <= kinds:
             bound = (agent == "hermes" and r["l"].rpartition(":")[0] == "tools/memory_tool_store.py"
                      and r["fn"] == "_read_raw_checked" and "session-start" in r["iota_k"].split("+"))
@@ -119,7 +134,8 @@ def run(plan, checkout, snapshot):
                             ("check_sdk_turn.py", "check_session_payload.py")]
             else:
                 research_revision(checkout)
-                commands = [(Path(__file__).with_name("research_vector.py"), checkout, case["collection"])]
+                args = ["vector", case["collection"]] if case["adapter"] == "research-vector" else ["history"]
+                commands = [(Path(__file__).with_name("research_memory.py"), checkout, *args)]
             for command in commands:
                 env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "PYTHONOPTIMIZE": "0"}
                 result = subprocess.run([sys.executable, "-B", *command], env=env, cwd=ROOT,
