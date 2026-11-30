@@ -1,0 +1,94 @@
+{
+  "agent": "openclaw",
+  "inputs": {
+    "W": {
+      "file": "results/openclaw_js_v3/W.csv",
+      "sha256": "856aa3ccabaee69e666014c55282a5925b186ac5400d4c7f274eed8f2f187208"
+    },
+    "K": {
+      "file": "results/openclaw_js_v3/K.csv",
+      "sha256": "f1baa956ed7060866f1506fa3efced55b085d6502f4db995cabdf08ccc698e2f"
+    },
+    "R": {
+      "file": "results/openclaw_js_v3/R.csv",
+      "sha256": "5ff0cb4096eb396b94fd18d1a6505a7a6878386e5c8bea97c3c158bd9f566bd8"
+    },
+    "A": {
+      "file": "results/openclaw_js_v3/A.json",
+      "sha256": "29a488c8bf28ecf1a499f916181bdad52a3e0d774e57e1966eaeb13929025ae2"
+    }
+  },
+  "architecture": {
+    "status": "partial-evidence",
+    "Gamma": null,
+    "Omega": null,
+    "Delta": null,
+    "Lambda_prime": null,
+    "observed_delete_matches": []
+  },
+  "cases": [
+    {
+      "mechanism": "dreaming-report",
+      "adapter": "openclaw-dreaming",
+      "mode": "deep",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "extensions/memory-core/src/dreaming-markdown.ts:145",
+          "fn": "writeDeepDreamingReport",
+          "beta": "file",
+          "store": "unresolved:extensions/memory-core/src/dreaming-markdown.ts:145",
+          "sigma": "replace"
+        }
+      ],
+      "setup": "Create a daily note in a disposable workspace and vary the storage mode.",
+      "check": "Verify the selected write site, replacement and preservation of the operator note.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "openclaw-2c21eac31983b7b7"
+    },
+    {
+      "mechanism": "dreaming-report",
+      "adapter": "openclaw-dreaming",
+      "mode": "inline",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "extensions/memory-core/src/dreaming-markdown.ts:91",
+          "fn": "writeDailyDreamingPhaseBlock",
+          "beta": "file",
+          "store": "unresolved:extensions/memory-core/src/dreaming-markdown.ts:91",
+          "sigma": "replace"
+        }
+      ],
+      "setup": "Create a daily note in a disposable workspace and vary the storage mode.",
+      "check": "Verify the selected write site, replacement and preservation of the operator note.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "openclaw-9aa5d376f152ed68"
+    },
+    {
+      "mechanism": "dreaming-report",
+      "adapter": "openclaw-dreaming",
+      "mode": "separate",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "extensions/memory-core/src/dreaming-markdown.ts:108",
+          "fn": "writeDailyDreamingPhaseBlock",
+          "beta": "file",
+          "store": "unresolved:extensions/memory-core/src/dreaming-markdown.ts:108",
+          "sigma": "replace"
+        }
+      ],
+      "setup": "Create a daily note in a disposable workspace and vary the storage mode.",
+      "check": "Verify the selected write site, replacement and preservation of the operator note.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "openclaw-e2b3c7bedf398c9f"
+    }
+  ]
+}

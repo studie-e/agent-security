@@ -12,7 +12,21 @@
     "R": {
       "file": "results/session-prompt/field-researchagent/R.csv",
       "sha256": "26a80b2b14396a5626cdf9642cd9cacfe2cccfd31c1c9256f655b8333853db2f"
+    },
+    "A": {
+      "file": "results/researchagent_v2/A.json",
+      "sha256": "b39be9cd21138c7f30f52b702bbf72193809959762412a6f041948331b6be49b"
     }
+  },
+  "architecture": {
+    "status": "partial-evidence",
+    "Gamma": null,
+    "Omega": null,
+    "Delta": null,
+    "Lambda_prime": null,
+    "observed_delete_matches": [
+      "vector:coll:agent_memory"
+    ]
   },
   "cases": [
     {
@@ -44,6 +58,40 @@
         "O_R"
       ],
       "id": "researchagent-19fe6833b8ed72bc"
+    },
+    {
+      "mechanism": "collection-reset",
+      "collection": "agent_memory",
+      "adapter": "research-reset",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "agent/embedding.py:65",
+          "fn": "add_documents",
+          "beta": "vector",
+          "store": "coll:agent_memory",
+          "k_i": "-"
+        },
+        {
+          "table": "R",
+          "l": "agent/embedding.py:69",
+          "fn": "search",
+          "store": "coll:agent_memory",
+          "rho_k": "semantic",
+          "to_llm": "1"
+        },
+        {
+          "table": "A",
+          "observed_delete_matches": "vector:coll:agent_memory"
+        }
+      ],
+      "setup": "Seed a temporary user collection; read it before clearing it through the memory API.",
+      "check": "Open a fresh instance and compare the collection and SDK request after reset.",
+      "oracles": [
+        "O_W",
+        "O_R"
+      ],
+      "id": "researchagent-8e0b314e55af7134"
     },
     {
       "mechanism": "short-term-history",

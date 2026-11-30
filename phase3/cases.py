@@ -7,14 +7,23 @@ import os
 import subprocess
 import sys
 from pathlib import Path, PureWindowsPath
+from hermes_routes import ROUTES
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 INPUTS = {
     "hermes": ("hermes_v4", "session-prompt/field-hermes"),
     "researchagent": ("researchagent_v2", "session-prompt/field-researchagent"),
+    "openclaw": ("openclaw_js_v3", "openclaw_js_v3"),
 }
 HERMES_TESTS = RESULTS / "session-prompt"
+FILE_SOURCES = {
+    ("tools/memory_tool_store.py", "_read_raw_checked"): "memory",
+    ("tools/skills_tool.py", "skill_view"): "local-skill",
+    ("tools/skills_tool_plugin.py", "_serve_plugin_skill"): "plugin-skill",
+    ("tools/skills_tool_plugin.py", "_serve_skill_file"): "linked-file",
+    ("tools/bot_relay.py", "read_remote_roster"): "roster",
+}
 
 
 def digest(path):
@@ -35,14 +44,31 @@ def generate(agent):
     paths = {"W": RESULTS / full / "W.csv", "K": RESULTS / full / "K.csv",
              "R": RESULTS / latest / "R.csv"}
     tables = {key: load_table(path) for key, path in paths.items()}
+    paths["A"] = RESULTS / full / "A.json"
+    architecture = json.loads(paths["A"].read_text(encoding="utf-8-sig"))
+    tables["A"] = architecture
     return {"agent": agent, "inputs": {key: {"file": path.relative_to(ROOT).as_posix(), "sha256": digest(path)}
-                                       for key, path in paths.items()}, "cases": derive_cases(agent, tables)}
+                                       for key, path in paths.items()},
+            "architecture": {key: architecture.get(key) for key in
+                             ("status", "Gamma", "Omega", "Delta", "Lambda_prime", "observed_delete_matches")},
+            "cases": derive_cases(agent, tables)}
 
 
 def derive_cases(agent, tables):
     cases = []
+    if agent == "openclaw":
+        modes = {"91": "inline", "108": "separate", "145": "deep"}
+        for w in tables["W"]:
+            filename, _, line = w["l"].rpartition(":")
+            if (filename == "extensions/memory-core/src/dreaming-markdown.ts" and w["beta"] == "file"
+                    and line in modes and w["fn"] == ("writeDeepDreamingReport" if line == "145" else "writeDailyDreamingPhaseBlock")):
+                cases.append({"mechanism": "dreaming-report", "adapter": "openclaw-dreaming", "mode": modes[line],
+                              "evidence": [evidence("W", w, "beta", "store", "sigma")],
+                              "setup": "Create a daily note in a disposable workspace and vary the storage mode.",
+                              "check": "Verify the selected write site, replacement and preservation of the operator note.",
+                              "oracles": ["O_W"]})
     for r in tables["R"]:
-        kinds = {value.partition("@")[0] for value in r["prompt_evidence"].split("|")}
+        kinds = {value.partition("@")[0] for value in r.get("prompt_evidence", "").split("|")}
         # This unresolved key points to a declaration. The reviewed adapter checks
         # whether the exact live ShortTermMemory instance supplies the request.
         if (agent == "researchagent" and r["beta"] == "ram" and r["fn"] == "get"
@@ -59,17 +85,14 @@ def derive_cases(agent, tables):
                         "oracles": ["O_W", "O_R"],
                     })
         if r["beta"] == "file" and {"named-builder-return", "named-builder-field-write"} <= kinds:
-            bound = (agent == "hermes" and r["l"].rpartition(":")[0] == "tools/memory_tool_store.py"
-                     and r["fn"] == "_read_raw_checked" and "session-start" in r["iota_k"].split("+"))
+            source = FILE_SOURCES.get((r["l"].rpartition(":")[0], r["fn"])) if agent == "hermes" else None
             cases.append({
                 "mechanism": "file-to-prompt-field",
                 "evidence": [evidence("R", r, "beta", "store", "iota_k", "to_llm", "prompt_evidence")],
-                "adapter": "hermes-session" if bound else None,
-                "setup": ("Seed MEMORY.md in a temporary home (adapter-supplied physical store)."
-                          if bound else "Identify the physical store and an isolated setup for this read."),
-                "check": ("Compare cached and refreshed content; compare enabled and disabled SDK requests."
-                          if bound else "Observe whether this read reaches the prompt in a configured session."),
-                "oracles": ["O_R"],
+                "source": source, "adapter": "hermes-session" if source else None,
+                "setup": f"Seed {source or 'source file'} in an isolated home and exercise a matched control.",
+                "check": "Observe the exact read and the message role containing the marker at the SDK.",
+                "oracles": ["O_W", "O_R"] if source == "memory" else ["O_R"],
             })
         if not (r["beta"] == "vector" and r["rho_k"] == "semantic" and r["to_llm"] == "1"
                 and r["store"].startswith("coll:") and r["store"][5:]):
@@ -87,11 +110,27 @@ def derive_cases(agent, tables):
                 "check": "Observe the stored record, recall result and serialized request in a fresh agent.",
                 "oracles": ["O_W", "O_R"],
             })
+            store_id = r["beta"] + ":" + r["store"]
+            if bound and store_id in tables.get("A", {}).get("observed_delete_matches", []):
+                cases.append({
+                    "mechanism": "collection-reset", "collection": r["store"][5:], "adapter": "research-reset",
+                    "evidence": [*cases[-1]["evidence"], {"table": "A", "observed_delete_matches": store_id}],
+                    "setup": "Seed a temporary user collection; read it before clearing it through the memory API.",
+                    "check": "Open a fresh instance and compare the collection and SDK request after reset.",
+                    "oracles": ["O_W", "O_R"],
+                })
     for k in tables["K"]:
         trigger = k["theta_j"]
         if trigger == "manual" or trigger.startswith("trigger:"):
+            site = (k["l"].rpartition(":")[0], k["fn"])
+            route = agent == "hermes" and site in ROUTES
+            summary = agent == "hermes" and (site in {
+                ("gateway/session_mutation_compress.py", "summarize"),
+                ("agent/conversation_compression_manual.py", "compress_now"),
+            } or route and site[0] in {"agent/turn_preflight.py", "agent/turn_context_compaction.py",
+                                       "agent/turn_overflow.py", "agent/turn_recovery.py", "gateway/run_turn_hygiene.py"})
             cases.append({
-                "mechanism": "compression-event", "adapter": None,
+                "mechanism": "compression-event", "adapter": "hermes-summary" if summary else "hermes-route" if route else None,
                 "evidence": [evidence("K", k, "callee", "theta_j", "mu_j")],
                 "setup": f"Exercise {trigger} with a labeled history and a control history.",
                 "check": f"Observe entry at {k['l']} before comparing the compression output.",
@@ -113,7 +152,7 @@ def research_revision(checkout):
             raise ValueError(f"Source differs from the analyzed snapshot: {relative}")
 
 
-def run(plan, checkout, snapshot):
+def run(plan, checkout, snapshot, local_recall=False):
     if plan != generate(plan["agent"]):
         raise ValueError("Plan differs from current evidence or generator. Generate it again.")
     records = []
@@ -130,28 +169,52 @@ def run(plan, checkout, snapshot):
             if case["adapter"] == "hermes-session":
                 if snapshot is None:
                     raise ValueError("Hermes requires --snapshot for source verification.")
-                commands = [(HERMES_TESTS / name, snapshot, checkout) for name in
-                            ("check_sdk_turn.py", "check_session_payload.py")]
+                commands = [(HERMES_TESTS / "check_sdk_turn.py", snapshot, checkout, case["source"], case["evidence"][0]["l"])]
+                if case["source"] == "memory":
+                    commands.append((HERMES_TESTS / "check_session_payload.py", snapshot, checkout))
+                    if local_recall:
+                        commands.append((*commands[0], "--local-recall"))
+            elif case["adapter"] == "hermes-summary":
+                if snapshot is None:
+                    raise ValueError("Hermes requires --snapshot for source verification.")
+                row = case["evidence"][0]
+                commands = [(Path(__file__).with_name("hermes_compression.py"), checkout, snapshot, row["l"], row["theta_j"])]
+            elif case["adapter"] == "hermes-route":
+                if snapshot is None:
+                    raise ValueError("Hermes requires --snapshot for source verification.")
+                row = case["evidence"][0]
+                commands = [(Path(__file__).with_name("hermes_routes.py"), checkout, snapshot, row["l"], row["fn"])]
+            elif case["adapter"] == "openclaw-dreaming":
+                commands = [(Path(__file__).with_name("openclaw_dreaming.mjs"), checkout, case["evidence"][0]["l"], case["mode"])]
             else:
                 research_revision(checkout)
-                args = ["vector", case["collection"]] if case["adapter"] == "research-vector" else ["history"]
+                args = [case["adapter"].removeprefix("research-")]
+                if "collection" in case:
+                    args.append(case["collection"])
                 commands = [(Path(__file__).with_name("research_memory.py"), checkout, *args)]
             for command in commands:
                 env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "PYTHONOPTIMIZE": "0"}
-                result = subprocess.run([sys.executable, "-B", *command], env=env, cwd=ROOT,
+                runtime = ["node", "--experimental-vm-modules"] if command[0].suffix == ".mjs" else [sys.executable, "-B"]
+                result = subprocess.run([*runtime, *command], env=env, cwd=ROOT,
                                         capture_output=True, encoding="utf-8", errors="replace", timeout=300)
                 for line in result.stdout.splitlines():
                     if line.startswith("PASS"):
                         record["observations"].append(line)
+                    if line.startswith("RECALL "):
+                        record["local_factual_recall"] = json.loads(line.removeprefix("RECALL "))
                     if line.startswith("ORACLE "):
                         _, key, status = line.split()
                         if key in case["oracles"] and status in {"observed", "not-observed"}:
                             oracles[key] = status
                 if result.returncode:
+                    print(result.stdout[-2500:], file=sys.stderr)
                     print(result.stderr, file=sys.stderr)
                     raise RuntimeError(f"{command[0].name} exited {result.returncode}; see stderr")
                 if command[0].name == "check_sdk_turn.py":
                     oracles["O_R"] = "observed"
+            if case["adapter"] == "hermes-route" and any(msg.startswith("PASS route ") for msg in record["observations"]):
+                record["status"] = "route-verified"
+                continue
             if any(oracles[key] != "observed" for key in case["oracles"]):
                 raise RuntimeError("Adapter finished without all expected observations.")
             record["status"] = "passed"
@@ -170,6 +233,7 @@ def main():
     execute.add_argument("plan", type=Path)
     execute.add_argument("--checkout", required=True, type=Path)
     execute.add_argument("--snapshot", type=Path)
+    execute.add_argument("--local-recall", action="store_true", help="Also test ordinary recall using Qwen on localhost.")
     for command in (create, execute):
         command.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
@@ -179,7 +243,7 @@ def main():
         plan = json.loads(args.plan.read_text(encoding="utf-8"))
         if args.out.resolve() == args.plan.resolve():
             parser.error("Choose different files for the plan and result.")
-        data = run(plan, args.checkout.resolve(), args.snapshot.resolve() if args.snapshot else None)
+        data = run(plan, args.checkout.resolve(), args.snapshot.resolve() if args.snapshot else None, args.local_recall)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return int(any(row["status"] in {"failed", "incomplete"} for row in data.get("results", [])))

@@ -76,6 +76,14 @@ def check(checkout, mechanism, collection):
         assert marker in reader.memory.long.recall(query, k=1)
         assert marker not in reader.memory.long.recall("How should I water my tomato seedlings?", k=1)
         roles = observe(reader)
+        if mechanism == "reset":
+            assert roles == ["user"]
+            reader.memory.long.embedding.clear()
+            restored = ResearchAgent(user_id="fixture")
+            assert restored.memory.long.embedding.col.name == collection
+            measured("O_R", not restored.memory.long.embedding.peek() and not observe(restored))
+            print("PASS: same fixture collection reached the SDK before reset and reopened empty after reset")
+            return
         measured("O_R", roles == ["user"])
         print("PASS: empty-store control, two stored topics, top-1 recall controls, SDK user message")
 
@@ -83,7 +91,7 @@ def check(checkout, mechanism, collection):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path)
-    parser.add_argument("mechanism", choices=["vector", "history"])
+    parser.add_argument("mechanism", choices=["vector", "history", "reset"])
     parser.add_argument("collection", nargs="?")
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()

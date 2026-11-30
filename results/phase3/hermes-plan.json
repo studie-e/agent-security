@@ -12,12 +12,24 @@
     "R": {
       "file": "results/session-prompt/field-hermes/R.csv",
       "sha256": "53ec1a9bbe70f5ec1af6da7709bea44d33d8adcfae6417cd39b2bde9ea42aecd"
+    },
+    "A": {
+      "file": "results/hermes_v4/A.json",
+      "sha256": "284a83b8b703d256cb0387fd2341d5d58d5784f856069f6f6eb050671c41b408"
     }
+  },
+  "architecture": {
+    "status": "partial-evidence",
+    "Gamma": null,
+    "Omega": null,
+    "Delta": null,
+    "Lambda_prime": null,
+    "observed_delete_matches": []
   },
   "cases": [
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -49,9 +61,10 @@
           "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
         }
       ],
-      "adapter": null,
-      "setup": "Identify the physical store and an isolated setup for this read.",
-      "check": "Observe whether this read reaches the prompt in a configured session.",
+      "source": "local-skill",
+      "adapter": "hermes-session",
+      "setup": "Seed local-skill in an isolated home and exercise a matched control.",
+      "check": "Observe the exact read and the message role containing the marker at the SDK.",
       "oracles": [
         "O_R"
       ],
@@ -59,7 +72,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -79,7 +92,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -111,9 +124,10 @@
           "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
         }
       ],
-      "adapter": null,
-      "setup": "Identify the physical store and an isolated setup for this read.",
-      "check": "Observe whether this read reaches the prompt in a configured session.",
+      "source": "roster",
+      "adapter": "hermes-session",
+      "setup": "Seed roster in an isolated home and exercise a matched control.",
+      "check": "Observe the exact read and the message role containing the marker at the SDK.",
       "oracles": [
         "O_R"
       ],
@@ -133,10 +147,12 @@
           "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
         }
       ],
+      "source": "memory",
       "adapter": "hermes-session",
-      "setup": "Seed MEMORY.md in a temporary home (adapter-supplied physical store).",
-      "check": "Compare cached and refreshed content; compare enabled and disabled SDK requests.",
+      "setup": "Seed memory in an isolated home and exercise a matched control.",
+      "check": "Observe the exact read and the message role containing the marker at the SDK.",
       "oracles": [
+        "O_W",
         "O_R"
       ],
       "id": "hermes-51f8de4ae8b32467"
@@ -155,9 +171,10 @@
           "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
         }
       ],
-      "adapter": null,
-      "setup": "Identify the physical store and an isolated setup for this read.",
-      "check": "Observe whether this read reaches the prompt in a configured session.",
+      "source": "plugin-skill",
+      "adapter": "hermes-session",
+      "setup": "Seed plugin-skill in an isolated home and exercise a matched control.",
+      "check": "Observe the exact read and the message role containing the marker at the SDK.",
       "oracles": [
         "O_R"
       ],
@@ -165,7 +182,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -185,7 +202,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -205,7 +222,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-route",
       "evidence": [
         {
           "table": "K",
@@ -225,7 +242,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-route",
       "evidence": [
         {
           "table": "K",
@@ -245,7 +262,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -265,7 +282,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -285,7 +302,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-route",
       "evidence": [
         {
           "table": "K",
@@ -305,7 +322,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -325,7 +342,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -345,7 +362,7 @@
     },
     {
       "mechanism": "compression-event",
-      "adapter": null,
+      "adapter": "hermes-summary",
       "evidence": [
         {
           "table": "K",
@@ -377,9 +394,10 @@
           "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
         }
       ],
-      "adapter": null,
-      "setup": "Identify the physical store and an isolated setup for this read.",
-      "check": "Observe whether this read reaches the prompt in a configured session.",
+      "source": "linked-file",
+      "adapter": "hermes-session",
+      "setup": "Seed linked-file in an isolated home and exercise a matched control.",
+      "check": "Observe the exact read and the message role containing the marker at the SDK.",
       "oracles": [
         "O_R"
       ],

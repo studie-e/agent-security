@@ -12,10 +12,21 @@ class GenerationTests(unittest.TestCase):
         case, = derive_cases("researchagent", tables)
         self.assertEqual(case["collection"], "study")
         self.assertEqual(case["adapter"], "research-vector")
+        tables["A"] = {"observed_delete_matches": ["vector:coll:study"]}
+        self.assertEqual({c["adapter"] for c in derive_cases("researchagent", tables)},
+                         {"research-vector", "research-reset"})
         read["store"] = "coll:elsewhere"
         self.assertEqual(derive_cases("researchagent", tables), [])
         write["store"] = read["store"] = "unresolved:instance"
         self.assertEqual(derive_cases("researchagent", tables), [])
+
+    def test_openclaw_daily_branches_stay_distinct_with_unknown_store_keys(self):
+        rows = [dict(l=f"extensions/memory-core/src/dreaming-markdown.ts:{n}",
+                     fn="writeDailyDreamingPhaseBlock", beta="file", store="unresolved", sigma="replace")
+                for n in (91, 108, 300)]
+        cases = derive_cases("openclaw", {"W": rows, "K": [], "R": []})
+        self.assertEqual({c["mode"] for c in cases}, {"inline", "separate"})
+        self.assertEqual(len({c["id"] for c in cases}), 2)
 
     def test_cache_evidence_is_required_and_other_files_do_not_reuse_the_adapter(self):
         read = dict(l="another.py:10", fn="read", beta="file", store="param:path", iota_k="session-start",

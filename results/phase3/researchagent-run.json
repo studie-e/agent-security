@@ -12,6 +12,10 @@
     "R": {
       "file": "results/session-prompt/field-researchagent/R.csv",
       "sha256": "26a80b2b14396a5626cdf9642cd9cacfe2cccfd31c1c9256f655b8333853db2f"
+    },
+    "A": {
+      "file": "results/researchagent_v2/A.json",
+      "sha256": "b39be9cd21138c7f30f52b702bbf72193809959762412a6f041948331b6be49b"
     }
   },
   "results": [
@@ -26,6 +30,19 @@
       },
       "observations": [
         "PASS: empty-store control, two stored topics, top-1 recall controls, SDK user message"
+      ]
+    },
+    {
+      "id": "researchagent-8e0b314e55af7134",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "observed",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS: same fixture collection reached the SDK before reset and reopened empty after reset"
       ]
     },
     {
