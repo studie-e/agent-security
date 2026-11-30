@@ -1,6 +1,12 @@
 # Phần III — sinh testcase từ kết quả phân tích bộ nhớ
 
-## Kết quả ngày 01/12/2026
+## Kiểm toán độ bao phủ ngày 01/12/2026
+
+Sau hai vòng sửa và chạy lại, Hermes có 25 ca, ResearchAgent có 6 và OpenClaw có 5. Trong 36 ca, 33 đạt phép đo và 3 chỉ xác minh đường gọi. [Báo cáo từ CodeQL đến testcase, ma trận đối chiếu tài liệu và lý do thiếu ca](../results/phase3/architecture-report.md).
+
+Chạy `python phase3/coverage_audit.py` sau khi sinh và chạy đủ ba plan để tái tạo hai phụ lục. Kế hoạch OpenClaw dùng thêm kết quả `FileWriteOperands.csv`. Có thể tạo lại bằng truy vấn `core-js/FileWriteOperands.ql` trên cùng database. Một số bảng đường gọi lớn chỉ có ở lượt phân tích cục bộ. Hãy giữ chúng trong thư mục kết quả nếu cần tái tạo toàn bộ phụ lục kiểm kê.
+
+## Mốc trước kiểm toán ngày 01/12/2026
 
 | Agent | Ca đã chạy | Đạt các phép đo cơ chế | Chỉ xác minh nhánh gọi |
 | --- | ---: | ---: | ---: |
