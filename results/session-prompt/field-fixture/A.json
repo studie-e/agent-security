@@ -1,0 +1,35 @@
+{
+  "language": "python",
+  "status": "incomplete",
+  "analysis_confidence": "low-incomplete",
+  "missing_queries": [
+    "W",
+    "K",
+    "Omega",
+    "StoreFlow"
+  ],
+  "Delta": null,
+  "Gamma": null,
+  "Omega": null,
+  "Lambda": null,
+  "Lambda_prime": null,
+  "memory_stores": [],
+  "store_identity_level": "static keys only; runtime identity and scope not proven",
+  "observed_delete_matches": [],
+  "n_writes": 0,
+  "n_unique_write_sites": 0,
+  "n_memory_writes": 0,
+  "n_reads": 23,
+  "n_reads_to_llm": 9,
+  "n_compression_candidates": 0,
+  "n_delete_candidates": 0,
+  "cross_store_flows": [],
+  "limitations": [
+    "No path found is not proof of absence. Unknown is not safe or zero.",
+    "Static-key matches are candidates, not runtime consumes or same-object proof.",
+    "Channels, auth, prompt role, filtering and deletion coverage are not fully verified.",
+    "No whole-agent architecture or risk score is inferred from incomplete observations.",
+    "Counts are CSV rows and unique sink keys, not independent mechanisms or vulnerabilities."
+  ],
+  "W": []
+}

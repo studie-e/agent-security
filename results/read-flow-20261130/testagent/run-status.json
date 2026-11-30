@@ -1,0 +1,18 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-30T06:46:12.2894861Z",
+    "evaluator_launcher_pid":  36604,
+    "state":  "complete",
+    "queries":  [
+                    "R",
+                    "ReadPaths"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\read-context-v5-db",
+    "language":  "python",
+    "started_utc":  "2026-11-30T06:43:38.0985763Z",
+    "current_query":  "aggregate",
+    "runner_pid":  20488,
+    "query_timeout_seconds":  3600
+}

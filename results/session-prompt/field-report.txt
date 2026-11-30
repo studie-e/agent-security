@@ -1,0 +1,15 @@
+Đối chiếu luồng bộ nhớ vào prompt, 30/11/2026
+
+Hermes. Query R mất 162,91 giây. Trong 1.186 điểm đọc, 1 điểm có đường tĩnh tới đối số LLM (trajectory_compressor.py:75). Năm điểm đọc đã biết trước đây tới giá trị trả về của hàm dựng system prompt. Cùng năm điểm đó giờ đi tiếp tới ba vị trí ghi thuộc tính của đối tượng: agent/conversation_loop.py:844 và :918, agent/prompt_refresh.py:94. Trong snapshot Hermes, cả ba ghi vào _cached_system_prompt. Mỗi vị trí là một khả năng của phân tích tĩnh. Query chưa nối được năm điểm đọc từ cache tới nội dung message system. Chín cột đã có trước prompt_evidence khớp với lượt đối chứng cho toàn bộ 1.186 dòng.
+
+Đối chứng ngoại tuyến. Hai tiến trình độc lập chạy AIAgent.run_conversation với cùng một chuỗi đánh dấu trong MEMORY.md ở thư mục tạm. Khi bật memory_enabled, request chat/completions do SDK tạo chứa marker ở duy nhất message system. Khi tắt, marker vắng mặt. Cả hai request đều giữ câu hỏi ở message user và cả hai lượt trả về phản hồi giả lập "ok". Kiểm thử chặn kết nối socket và thay HTTP transport. Dùng checkout Hermes đầy đủ để có tài nguyên JSON đóng gói, kiểm tra năm file Python liên quan trùng từng byte với snapshot của database trước khi chạy. Phép thử xác nhận riêng đường MEMORY.md trong cấu hình này. Bốn nguồn còn lại chưa có đối chứng runtime tương ứng.
+
+ResearchAgent. Cùng phiên bản R mất 25,57 giây. Hai trong bảy điểm đọc có đường tới đối số LLM (agent/memory.py:24 và agent/embedding.py:69). Chín cột cũ khớp cả bảy dòng. Query không sinh bằng chứng system prompt cho dự án này.
+
+Kiểm thử hồi quy. Chín ca prompt đều đạt, gồm ca dùng đúng đối tượng, bỏ qua đối tượng khác lớp có tên method trùng và hai instance cùng lớp có tên thuộc tính trùng. Bộ check-read-wrappers.py cũng đạt. Hai phép so sánh trên dự án thực chưa đủ để ước lượng precision hay recall.
+
+Kết quả CSV: field-hermes/R.csv và field-researchagent/R.csv trong thư mục này.
+Lặp lại từ gốc repo:
+  python -B results/session-prompt/check_sdk_turn.py D:/hsub ../hermes-agent
+  python -B check-prompt-use.py results/session-prompt/field-fixture
+  python -B check-read-wrappers.py results/session-prompt/field-fixture

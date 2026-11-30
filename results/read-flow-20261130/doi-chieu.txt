@@ -1,0 +1,45 @@
+Kiểm tra luồng dữ liệu đọc tới mô hình ngày 30/11/2026
+
+Cập nhật cuối sau khi kiểm tra phép truyền tuple
+
+Hermes hiện có 1/1.186 dòng đọc được truy tới LLM. Trước khi sửa phép gọi với *item, cùng query R trên cùng database ghi nhận 0/1.186. Query mới hoàn tất trong 69,56 giây, giải mã CSV mất 1,18 giây. Kết quả mới nhất là hermes-tuple-r/R.csv. Vị trí, khóa kho, backend và nhãn ngữ cảnh của toàn bộ 1.186 dòng khớp lượt trước.
+
+Dòng mới là trajectory_compressor.py:75. Hermes đọc file JSONL, gom các bản ghi theo vị trí trong tuple, rồi giải nén tuple khi gọi hàm xử lý bất đồng bộ. Khi điều kiện nén thỏa mãn, trường hội thoại đi vào nội dung tóm tắt và được gửi tới SDK. Đây là bằng chứng tĩnh cho đường nén trajectory. Đường từ bộ nhớ phiên tới system prompt vẫn chưa được xác nhận.
+
+Trước khi sửa, kiểm tra trên bản sao một file nguồn chỉ ra đoạn từ đối số *item tới tham số entry chưa nối được. Quy tắc sửa truy ngược tới tuple có số phần tử cố định, ghép phần tử theo vị trí với tham số tương ứng và giới hạn ở đích có một điểm gọi mà quy tắc nhận diện được. Quy tắc không dùng tên Hermes. Trong fixture, file body.txt tới mô hình còn file label.txt trong cùng tuple có to_llm=0. Các ca hồi quy của check-read-wrappers.py đều đạt.
+
+Lượt này chỉ chạy lại R trên database Hermes đầy đủ. W, K, StoreFlow và các điểm tổng hợp vẫn thuộc lần chạy trước. Có thể dùng các kết quả đã đối chiếu để báo cáo cơ chế cụ thể. Chưa đủ bằng chứng để kết luận độ bao phủ toàn bộ bộ nhớ hoặc mức an toàn của Hermes.
+
+Kết quả giai đoạn trước khi sửa phép truyền tuple
+
+
+Lỗi và cách sửa
+
+Query cũ theo đường dẫn file lên hàm gọi rồi mặc định coi giá trị trả về của helper là dữ liệu đã đọc. Ở ca kiểm thử consume_inside, helper gửi nội dung đi rồi trả chuỗi cố định. Query cũ báo 0. Ở ca discard, helper bỏ nội dung đọc và trả chuỗi cố định để gửi. Query cũ báo 1. Sau sửa, hai kết quả lần lượt là 1 và 0.
+
+Bộ query Python chỉ dời điểm đọc lên caller khi helper trả trực tiếp giá trị đọc, hoặc trả các phần được tách trực tiếp từ văn bản hay byte đã đọc. Với cách xử lý khác, query theo dõi giá trị tại điểm sử dụng bên trong helper. Khi đó khóa file có thể chỉ xác định được tới tên tham số. Ví dụ, hai kết quả trong bộ kiểm thử mang khóa param:path ở hai hàm riêng biệt.
+
+Kết quả trên cùng database trước và sau sửa
+
+Agent          Trước sửa                         Sau sửa
+DocAgent       1/2 dòng đọc tới LLM              2/2
+ResearchAgent  2/12                              2/7
+Hermes         0/1.600                           0/1.186
+
+Trên DocAgent, doc_agent.py dòng 268 đọc nội dung tài liệu để chia đoạn và tóm tắt. Hàm ask gọi Gemini ở dòng 82. Query mới nhận được luồng file này và giữ nguyên luồng Chroma từ dòng 236. Lượt DocAgent ban đầu vẫn là mốc đánh giá độc lập. Kết quả mới là lần kiểm tra lại trên một lỗi đã biết.
+
+Trên ResearchAgent, hai dòng tới LLM vẫn là Chroma ở agent/embedding.py dòng 69 và lịch sử RAM ở agent/memory.py dòng 24. Trên Hermes, số dòng đọc file giảm từ 1.182 xuống 768, còn số dòng SQL và RAM lần lượt giữ ở 415 và 3. Sự thay đổi vị trí báo cáo có thể gộp nhiều chỗ gọi cùng một helper, nên mức giảm 414 dòng chưa đo được số cảnh báo sai đã loại bỏ.
+
+Kiểm tra hồi quy và nhất quán
+
+Trên testagent, đối chiếu theo nội dung cho thấy cả 7 dòng R và 8 dòng ReadPaths khớp bộ hồi quy cũ. load_profile tiếp tục mang nhãn session-start. Hai chỗ dùng cùng helper tách nội dung file vẫn có kết quả riêng. Chỗ nạp bộ nhớ lúc khởi tạo tới LLM, còn chỗ cập nhật theo yêu cầu có to_llm=0. Trên testagent-io, bốn ca đọc mới đều cho kết quả mong đợi và hai ca chuyển tiếp lời gọi cũ vẫn tới LLM. Để kiểm tra các ca mới, chạy python check-read-wrappers.py results/read-flow-20261130/tuple-fixture-r từ thư mục dự án.
+
+Trên Hermes, cả 267.821 dòng ReadPaths có bản ghi tương ứng trong R theo vị trí, backend, khóa kho và chiến lược đọc. Với 1.172 dòng R có đường gọi, hợp nhãn thời điểm đọc khớp ở mọi dòng. 14 dòng còn lại dùng nhãn mặc định other. Trường delta_k vẫn chưa xác định được vai trò nội dung trong prompt.
+
+Thư mục con hermes, testagent và wrappers chứa kết quả R và ReadPaths của bản cuối. Thư mục docagent và researchagent chứa R. Các lượt này chạy riêng nhóm query đọc, chưa cập nhật W, K, StoreFlow hoặc đánh giá tổng hợp cho cả agent. Bộ JavaScript của OpenClaw nằm ngoài bản sửa Python này.
+
+Đoạn còn mất dấu trên Hermes
+
+Đã chạy một truy vấn chẩn đoán riêng trên cùng database, đối chiếu năm cặp điểm trong trajectory_compressor.py. Công cụ nối được handle file JSONL tới đối số của json.loads, và nối được đối số này tới danh sách mà _load_jsonl trả về. Ở phía gửi, công cụ nối được tham số content của _generate_summary_async tới prompt của _summary_request, rồi nối được prompt tới bộ đối số của lời gọi SDK.
+
+Cặp điểm chưa nối được là danh sách mà _load_jsonl trả về và tham số content của _generate_summary_async. Trong mã nguồn, đoạn giữa đi qua gom các tuple, truyền *item vào hàm xử lý bất đồng bộ, lấy trường conversations và dựng văn bản tóm tắt. Phép đo khoanh vùng đoạn cần sửa tiếp nhưng chưa phân biệt được thao tác nào trong số đó gây mất dấu. Đây là đường nén trajectory từ file, chưa xác minh được đường bộ nhớ phiên vào system prompt. File trajectory-probe.csv lưu năm kết quả. Truy vấn dùng tên hàm Hermes để chẩn đoán được lưu cạnh CSV, tách khỏi bộ quy tắc dùng cho các agent.

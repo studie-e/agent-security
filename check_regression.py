@@ -24,6 +24,12 @@ assert len({r['owner'] for r in edges if r['target'] == 'compact_context'}) == 2
 assert all(r['target'] == 'compact_context' for r in edges)
 paths = rows('ReadPaths-regression.csv')
 assert any(r['operation'] == 'load_profile' and r['iota_k'] == 'session-start' for r in paths)
+file_consumers = {
+    (r['fn'], r['to_llm'], r['iota_k']) for r in rows('R-regression.csv')
+    if r['l'].startswith('store.py:') and r['store'] == 'call:_path_for'
+}
+assert ('load', '1', 'session-start') in file_consumers, file_consumers
+assert ('_mutate', '0', 'on-demand') in file_consumers, file_consumers
 print('PASS: guard, ambiguous method, manual, and session-start fixtures')
 
 differences = []

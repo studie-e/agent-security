@@ -1,0 +1,4 @@
+name: hien/agent-memory-core
+version: 0.2.0
+dependencies:
+  codeql/python-all: "*"

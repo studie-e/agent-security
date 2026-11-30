@@ -1,0 +1,14 @@
+﻿[
+    {
+        "step":  "R",
+        "seconds":  13.37,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R-decode",
+        "seconds":  0.99,
+        "timed_out":  false,
+        "exit_code":  0
+    }
+]

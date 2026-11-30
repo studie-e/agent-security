@@ -1,0 +1,26 @@
+﻿[
+    {
+        "step":  "R",
+        "seconds":  12.09,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "R-decode",
+        "seconds":  1.01,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ReadPaths",
+        "seconds":  9.98,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "ReadPaths-decode",
+        "seconds":  1.01,
+        "timed_out":  false,
+        "exit_code":  0
+    }
+]

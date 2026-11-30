@@ -1,0 +1,17 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-30T08:52:24.1897844Z",
+    "evaluator_launcher_pid":  19612,
+    "state":  "complete",
+    "queries":  [
+                    "R"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\tuple-argument-db",
+    "language":  "python",
+    "started_utc":  "2026-11-30T08:50:42.4356602Z",
+    "current_query":  "aggregate",
+    "runner_pid":  24692,
+    "query_timeout_seconds":  1200
+}

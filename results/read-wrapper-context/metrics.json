@@ -1,0 +1,14 @@
+﻿[
+    {
+        "step":  "R",
+        "seconds":  4.14,
+        "timed_out":  false,
+        "exit_code":  2
+    },
+    {
+        "step":  "ReadPaths",
+        "seconds":  6.51,
+        "timed_out":  false,
+        "exit_code":  2
+    }
+]

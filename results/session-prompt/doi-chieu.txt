@@ -1,0 +1,15 @@
+Hermes — bộ nhớ phiên trong system prompt
+
+Ngày 30/11/2026, phép thử cục bộ trên mã nguồn của database đã xác nhận nội dung MEMORY.md xuất hiện trong trường content của message có role="system" ở bước dựng request. Ba lần dựng payload đều giữ nguyên message user chứa "hello".
+
+1. Nạp MEMORY.md rồi sửa file. Prompt vẫn chứa marker đã nạp. Marker mới và nội dung USER.md bị tắt đều vắng mặt.
+2. Nạp lại store rồi dựng prompt. Marker mới thay marker cũ.
+3. Tắt bộ nhớ rồi dựng prompt. Cả hai marker đều vắng mặt.
+
+Phép thử dùng file tạm, hàm load_from_disk, hàm dựng prompt, cơ chế lazy forwarding, nhánh dựng cache và hàm build_api_messages từ snapshot. Test cung cấp một đối tượng agent tối giản, chuyển thư mục bộ nhớ sang thư mục tạm, thay thế các phần prompt không liên quan, hook và lưu phiên, rồi gọi hàm dựng message với prompt trong cache. Đã chặn socket kết nối mạng. Bằng chứng kết thúc ở danh sách message được dựng cục bộ. Để lặp lại trên cùng máy, chạy python -B results/session-prompt/check_session_payload.py D:/hsub ../hermes-agent.
+
+Phân tích tĩnh
+
+Đã chạy riêng R trên database Hermes trong 90,72 giây. Cả 1.186 dòng đều khớp lượt trước ở các cột cũ. Cột prompt_evidence mới ghi 5 dòng đọc tới giá trị trả về của hàm có tên dựng system prompt. Trong đó có tools/memory_tool_store.py:697 tới agent/system_prompt.py:826, phù hợp đường bộ nhớ qua snapshot ở dòng 258 và 658. Các điểm tới hàm dựng prompt khác vẫn là ứng viên tĩnh. Query xác định bằng tên hàm và luồng dữ liệu tới giá trị trả về.
+
+Query vẫn chỉ xác định 1 dòng tới đối số LLM (đường JSONL của trajectory_compressor) và 0 dòng tới trường system đã nhận diện trực tiếp ở SDK. Cột to_llm và cột prompt_evidence mô tả hai phép đo khác nhau. Không cộng năm dòng trên vào số liệu to_llm. Sáu ca kiểm thử cho cột mới và bộ hồi quy read wrappers đều đạt. Kết quả query ở hermes/R.csv, kết quả fixture ở fixtures/R.csv.

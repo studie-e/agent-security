@@ -1,0 +1,17 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-30T08:57:33.7502606Z",
+    "evaluator_launcher_pid":  36132,
+    "state":  "complete",
+    "queries":  [
+                    "R"
+                ],
+    "database":  "D:\\hdb",
+    "language":  "python",
+    "started_utc":  "2026-11-30T08:56:22.1648831Z",
+    "current_query":  "aggregate",
+    "runner_pid":  24912,
+    "query_timeout_seconds":  600
+}

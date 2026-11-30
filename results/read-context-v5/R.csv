@@ -1,0 +1,7 @@
+"l","fn","iota_k","rho_k","delta_k","to_llm","beta","store","unfiltered_to_llm"
+"agent.py:44","recall","continuous+on-demand","semantic","unknown",1,"vector","coll:episodic",1
+"agent.py:71","load_profile","session-start","lexical","unknown",1,"sql","table:facts",1
+"regression.py:62","load","other","scan","unknown",1,"file","lit:cache.txt",1
+"regression.py:93","load_memory_json","other","scan","unknown",0,"file","lit:episodes.json",0
+"regression.py:94","load_memory_json","other","scan","unknown",0,"file","lit:episodes.json",0
+"store.py:33","_read_entries","on-demand+session-start","scan","unknown",1,"file","param:path",1

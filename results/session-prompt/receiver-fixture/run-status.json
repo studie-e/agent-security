@@ -1,0 +1,17 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-30T11:41:48.5926042Z",
+    "evaluator_launcher_pid":  29600,
+    "state":  "complete",
+    "queries":  [
+                    "R"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\receiver-system-db",
+    "language":  "python",
+    "started_utc":  "2026-11-30T11:40:49.8897692Z",
+    "current_query":  "aggregate",
+    "runner_pid":  23272,
+    "query_timeout_seconds":  600
+}

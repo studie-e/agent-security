@@ -16,6 +16,7 @@ import semmle.python.GuardedControlFlow
 import semmle.python.dataflow.new.DataFlow
 import semmle.python.dataflow.new.TaintTracking
 import semmle.python.dataflow.new.RemoteFlowSources
+private import TupleArguments
 private import semmle.python.dataflow.new.internal.DataFlowDispatch as Dispatch
 
 /* ======================================================================
@@ -155,9 +156,9 @@ predicate forwardingFactory(Function factory, int modulePos, int namePos) {
     mp = factory.getArg(modulePos) and np = factory.getArg(namePos) and
     ret.getScope() = factory and ret.getValue().getASubExpression*().(Name).getId() = inner.getName())
 }
-predicate literalForwardEdge(CallNode c, Function target) {
-  exists(Class cls, AssignStmt binding, Name method, CallNode make, Function factory,
-         int mi, int ni, string mod, string name, Attribute access, Function owner |
+predicate literalForwardBinding(Class cls, string member, Function target) {
+  exists(AssignStmt binding, Name method, CallNode make, Function factory,
+         int mi, int ni, string mod, string name |
     binding.getScope() = cls and method = binding.getATarget() and
     make.getNode() = binding.getValue() and Dispatch::resolveCall(make, factory, _) and
     forwardingFactory(factory, mi, ni) and
@@ -166,7 +167,12 @@ predicate literalForwardEdge(CallNode c, Function target) {
     target.getScope() instanceof Module and target.getName() = name and
     (target.getLocation().getFile().getRelativePath() = mod.replaceAll(".", "/") + ".py"
      or target.getLocation().getFile().getRelativePath() = mod.replaceAll(".", "/") + "/__init__.py") and
-    access = c.getNode().getFunc() and access.getName() = method.getId() and
+    member = method.getId())
+}
+
+predicate literalForwardEdge(CallNode c, Function target) {
+  exists(Class cls, Attribute access, Function owner |
+    access = c.getNode().getFunc() and literalForwardBinding(cls, access.getName(), target) and
     owner = c.getScope() and owner.getScope() = cls and
     access.getObject().(Name).getVariable() = owner.getArg(0).getVariable())
 }
@@ -626,21 +632,40 @@ predicate primRead(ControlFlowNode site, string key, string backend, string stra
   )
 }
 
+/** Keep the source at the caller for a returned read, including split file contents. */
+private predicate returnedRead(ControlFlowNode inner, Return ret) {
+  ret.getValue() = inner.getNode()
+  or
+  exists(DataFlow::MethodCallNode split, DataFlow::MethodCallNode read |
+    read.asCfgNode() = inner and read.getMethodName() = ["read_text", "read_bytes"] and
+    split.getObject() = read and split.getMethodName() = ["split", "rsplit", "splitlines"] and
+    ret.getValue() = split.asExpr()
+  )
+}
+
+bindingset[innerKey]
+private predicate liftRead(ControlFlowNode inner, string innerKey, CallNode caller, string outerKey) {
+  exists(Return ret, Function f, string pn, DataFlow::Node arg |
+    f = inner.getScope() and ret.getScope() = f and returnedRead(inner, ret) and
+    pn = liftParam(innerKey, f) and edge(caller, f) and
+    arg.asCfgNode() = argFor(caller, f, f.getArgByName(pn)) and outerKey = pathKey(arg)
+  )
+}
+
 predicate readAt(ControlFlowNode site, string key, string backend, string strategy, int depth) {
   primRead(site, key, backend, strategy) and depth = 0
   or
-  exists(ControlFlowNode inner, string ikey, Function f, string pn, CallNode c, int d |
+  exists(ControlFlowNode inner, string ikey, int d |
     readAt(inner, ikey, backend, strategy, d) and d < 5 and depth = d + 1 and
-    f = liftScope(inner) and pn = liftParam(ikey, f) and edge(c, f) and site = c and
-    key = pathKey(any(DataFlow::Node a | a.asCfgNode() = argFor(c, f, f.getArgByName(pn))))
+    liftRead(inner, ikey, site, key)
   )
 }
 
 class MemRead extends ControlFlowNode {
   MemRead() {
-    exists(string key |
-      readAt(this, key, _, _, _) and
-      not exists(Function f, string pn, CallNode c | f = liftScope(this) and pn = liftParam(key, f) and edge(c, f))
+    exists(string key, int depth |
+      readAt(this, key, _, _, depth) and
+      (depth = 5 or not liftRead(this, key, _, _))
     )
   }
 
@@ -923,6 +948,8 @@ predicate agentTaintStep(DataFlow::Node a, DataFlow::Node b) {
   exists(API::CallNode c | c = API::builtin("dict").getMember("fromkeys").getACall() and b = c and a = c.getParameter(0, "iterable").asSink())
   or
   fallbackFlowStep(a, b)
+  or
+  tupleArgumentStep(a, b)
   or
   classFieldStep(a, b)
   or

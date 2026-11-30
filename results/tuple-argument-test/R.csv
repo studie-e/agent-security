@@ -1,0 +1,15 @@
+"l","fn","iota_k","rho_k","delta_k","to_llm","beta","store","unfiltered_to_llm"
+"forward_fixture.py:15","go","other","scan","unknown",1,"file","lit:forward.txt",1
+"forward_fixture.py:34","run","other","scan","unknown",1,"file","lit:dispatch.txt",1
+"read_wrappers.py:12","consume_inside","other","scan","unknown",1,"file","param:path",1
+"fixture.py:13","recall","other","semantic","unknown",0,"vector","coll:facts",0
+"fixture.py:17","inspect_records","other","scan","unknown",0,"vector","coll:facts",0
+"fixture.py:50","read","other","scan","unknown",0,"ram","unresolved:instance:fixture.py:42:items",0
+"fixture.py:58","load","other","scan","unknown",0,"file","lit:cache.txt",0
+"fixture.py:66","load","other","semantic","unknown",0,"vector","coll:probe",0
+"fixture.py:69","read","other","scan","unknown",0,"vector","coll:probe",0
+"read_wrappers.py:18","discard","other","scan","unknown",0,"file","param:path",0
+"read_wrappers.py:25","run","other","scan","unknown",1,"file","lit:forwarded.txt",1
+"read_wrappers.py:26","run","other","scan","unknown",0,"file","lit:unused.txt",0
+"tuple_arguments.py:15","genexpr","other","scan","unknown",0,"file","lit:label.txt",0
+"tuple_arguments.py:15","genexpr","other","scan","unknown",0,"file","lit:body.txt",0
