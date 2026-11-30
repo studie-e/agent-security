@@ -59,6 +59,16 @@ class GenerationTests(unittest.TestCase):
         write["store"] = key.replace(":13:", ":40:")
         self.assertEqual(derive_cases("researchagent", tables), [])
 
+    def test_manual_gateway_summary_and_native_codex_have_different_checks(self):
+        rows = [
+            dict(l="gateway/session_mutation_compress.py:87", fn="summarize", callee="compress"),
+            dict(l="gateway/slash_commands_session.py:789", fn="lambda", callee="_compress_context"),
+        ]
+        tables = {"W": [], "R": [], "K": [dict(row, theta_j="manual", mu_j="summary") for row in rows]}
+        cases = {case["adapter"]: case for case in derive_cases("hermes", tables)}
+        self.assertEqual(cases["hermes-summary"]["oracles"], ["O_W", "O_K", "O_R"])
+        self.assertEqual(cases["hermes-route"]["evidence"][0]["l"], rows[1]["l"])
+
 
 if __name__ == "__main__":
     unittest.main()

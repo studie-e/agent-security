@@ -1,16 +1,42 @@
 """Exercise selected Hermes compaction callers with a deterministic local summary backend."""
 import asyncio
 import inspect
+import json
 import os
 import runpy
 import sys
 from dataclasses import fields
 from tempfile import TemporaryDirectory
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
+
+
+def replay(database, history, token, seeded):
+    import httpx
+    from run_agent import AIAgent
+    database.replace_messages("fixture", history)
+    restored = database.get_messages_as_conversation("fixture")
+    assert any(token in str(row["content"]) for row in restored) == seeded
+    bodies = []
+    def respond(transport, request):
+        assert request.url.host == "fixture.invalid" and request.url.path == "/v1/chat/completions"
+        bodies.append(json.loads(request.read())["messages"])
+        return httpx.Response(200, request=request, json={
+            "id": "chatcmpl-replay", "object": "chat.completion", "created": 1, "model": "gpt-4o-mini",
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "ok"}}],
+            "usage": {"prompt_tokens": 20, "completion_tokens": 1, "total_tokens": 21}})
+    home = Path(os.environ["HERMES_HOME"])
+    (home / "config.yaml").write_text("model:\n  streaming: false\nagent:\n  auto_recovery_cycles: 0\n", encoding="utf-8")
+    with patch.object(httpx.HTTPTransport, "handle_request", respond):
+        agent = AIAgent(base_url="https://fixture.invalid/v1", api_key="local-test", provider="custom",
+                        api_mode="chat_completions", model="gpt-4o-mini", quiet_mode=True, max_iterations=2,
+                        enabled_toolsets=["memory"], cwd=str(home))
+        result = agent.run_conversation("Reply with ok.", conversation_history=restored)
+    assert result.get("final_response") == "ok" and bodies
+    assert any(token in str(row["content"]) for row in bodies[0]) == seeded
 
 
 def check(checkout, snapshot, site, trigger):
@@ -49,8 +75,12 @@ def check(checkout, snapshot, site, trigger):
         with patch.object(ContextCompressor, "_generate_summary", summary):
             if path == "gateway/session_mutation_compress.py":
                 from gateway import session_mutation_compress as gateway
+                from hermes_state import SessionDB
+                for filename in ("run_agent.py", "hermes_state_messages.py", "hermes_state_sessions.py"):
+                    assert (snapshot / filename).read_bytes() == (checkout / filename).read_bytes()
+                db = SessionDB(db_path=Path(os.environ["HERMES_HOME"]) / f"trial-{seeded}.db")
                 runner = SimpleNamespace(_resolve_session_agent_runtime=lambda **kw: ("gpt-4o-mini", {}))
-                authority = SimpleNamespace(runner=runner, db=SimpleNamespace(get_messages_as_conversation=lambda _: history))
+                authority = SimpleNamespace(runner=runner, db=db)
                 policy = SimpleNamespace(safe_mode=True, config=lambda _: {"compression": {"protect_first_n": 1, "protect_last_n": 2}})
                 prepared = {"snapshot": {"receipt": {"policy": {}}, "target": "fixture"}}
                 original = ContextCompressor.compress
@@ -58,10 +88,15 @@ def check(checkout, snapshot, site, trigger):
                     caller = inspect.currentframe().f_back
                     assert Path(caller.f_code.co_filename).resolve() == checkout / path and caller.f_lineno == int(line)
                     return original(instance, *args, **kwargs)
-                with patch("gateway.session_policy.restore_policy", return_value=policy), \
+                with closing(db), patch("gateway.session_policy.restore_policy", return_value=policy), \
                         patch("gateway.session_policy.policy_scope", return_value=nullcontext()), \
                         patch.object(gateway, "_plugin_engine", return_value=None), patch.object(ContextCompressor, "compress", verified):
+                    db.create_session("fixture", "cli")
+                    for row in history:
+                        db.append_message("fixture", **row)
+                    assert any(token in str(row["content"]) for row in db.get_messages_as_conversation("fixture")) == seeded
                     result = asyncio.run(gateway.prepare_compress(authority, SimpleNamespace(route="local", source="cli"), {}, prepared))
+                    replay(db, result["messages"], token, seeded)
                 out = result["messages"]
             elif path == "gateway/run_turn_hygiene.py":
                 fixtures = runpy.run_path(str(checkout / "tests/gateway/test_hygiene_compaction_trigger_label.py"))
@@ -111,6 +146,10 @@ def check(checkout, snapshot, site, trigger):
         assert summarized and any(summarized) == seeded, "The local summarizer did not see the intended input"
         assert any(token in s for s in summaries) == seeded, "Unexpected marker in compressor output"
     print("ORACLE O_K observed")
+    if path == "gateway/session_mutation_compress.py":
+        print("ORACLE O_W observed")
+        print("ORACLE O_R observed")
+        print("PASS paired SessionDB write, gateway compression, fixture commit and transcript replay at the SDK")
     print(f"PASS {site}: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend")
 
 

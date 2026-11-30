@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PureWindowsPath
 from hermes_routes import ROUTES
 
@@ -134,7 +135,7 @@ def derive_cases(agent, tables):
                 "evidence": [evidence("K", k, "callee", "theta_j", "mu_j")],
                 "setup": f"Exercise {trigger} with a labeled history and a control history.",
                 "check": f"Observe entry at {k['l']} before comparing the compression output.",
-                "oracles": ["O_K"],
+                "oracles": ["O_W", "O_K", "O_R"] if summary and site[0] == "gateway/session_mutation_compress.py" else ["O_K"],
             })
     for case in cases:
         identity = json.dumps(case["evidence"], sort_keys=True).encode()
@@ -152,19 +153,17 @@ def research_revision(checkout):
             raise ValueError(f"Source differs from the analyzed snapshot: {relative}")
 
 
-def run(plan, checkout, snapshot, local_recall=False):
+def run(plan, checkout, snapshot, local_recall=False, jobs=1):
     if plan != generate(plan["agent"]):
         raise ValueError("Plan differs from current evidence or generator. Generate it again.")
-    records = []
-    for case in plan["cases"]:
+    def evaluate(case):
         oracles = {key: "not-measured" if key in case["oracles"] or key == "O_A" else "not-applicable"
                    for key in ("O_W", "O_K", "O_R", "O_A")}
         if case["mechanism"] == "file-to-prompt-field":
             oracles["O_W"] = "not-measured"
         record = {"id": case["id"], "status": "needs-adapter", "oracles": oracles, "observations": []}
-        records.append(record)
         if case["adapter"] is None:
-            continue
+            return record
         try:
             if case["adapter"] == "hermes-session":
                 if snapshot is None:
@@ -214,13 +213,20 @@ def run(plan, checkout, snapshot, local_recall=False):
                     oracles["O_R"] = "observed"
             if case["adapter"] == "hermes-route" and any(msg.startswith("PASS route ") for msg in record["observations"]):
                 record["status"] = "route-verified"
-                continue
+                return record
             if any(oracles[key] != "observed" for key in case["oracles"]):
                 raise RuntimeError("Adapter finished without all expected observations.")
             record["status"] = "passed"
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
             status = "failed" if "not-observed" in oracles.values() else "incomplete"
             record.update(status=status, reason=str(exc))
+        return record
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        records = []
+        for case, record in zip(plan["cases"], pool.map(evaluate, plan["cases"])):
+            print(f"{len(records) + 1}/{len(plan['cases'])} {case['evidence'][0]['l']} {record['status']}", flush=True)
+            records.append(record)
     return {"agent": plan["agent"], "inputs": plan["inputs"], "results": records}
 
 
@@ -234,6 +240,7 @@ def main():
     execute.add_argument("--checkout", required=True, type=Path)
     execute.add_argument("--snapshot", type=Path)
     execute.add_argument("--local-recall", action="store_true", help="Also test ordinary recall using Qwen on localhost.")
+    execute.add_argument("--jobs", type=int, choices=(1, 2, 3), default=1, help="Maximum concurrent isolated test processes.")
     for command in (create, execute):
         command.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
@@ -243,7 +250,7 @@ def main():
         plan = json.loads(args.plan.read_text(encoding="utf-8"))
         if args.out.resolve() == args.plan.resolve():
             parser.error("Choose different files for the plan and result.")
-        data = run(plan, args.checkout.resolve(), args.snapshot.resolve() if args.snapshot else None, args.local_recall)
+        data = run(plan, args.checkout.resolve(), args.snapshot.resolve() if args.snapshot else None, args.local_recall, args.jobs)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return int(any(row["status"] in {"failed", "incomplete"} for row in data.get("results", [])))

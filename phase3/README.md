@@ -1,5 +1,21 @@
 # Phần III — sinh testcase từ kết quả phân tích bộ nhớ
 
+## Kết quả ngày 01/12/2026
+
+| Agent | Ca đã chạy | Đạt các phép đo cơ chế | Chỉ xác minh nhánh gọi |
+| --- | ---: | ---: | ---: |
+| Hermes | 18 | 15 | 3 |
+| ResearchAgent | 3 | 3 | 0 |
+| OpenClaw | 3 | 3 | 0 |
+
+Hermes có 5 ca đọc dữ liệu tới SDK và 10 ca quan sát đầu ra nén với bộ tóm tắt cục bộ. Ca gateway dùng SQLite tạm để đối chiếu cùng một mã qua ghi, nén và đọc lại. Ba nhánh Codex dừng ở lời gọi chuyển giao cho dịch vụ ngoài. Một tệp tham chiếu skill xuất hiện ở role `tool`; vì vậy bằng chứng tĩnh tới hàm dựng prompt chưa đủ để gán role `system` cho mọi nguồn.
+
+Trong lượt cuối, Qwen không trả đúng mã khi bật bộ nhớ dù mã có mặt trong request. Lượt tắt bộ nhớ cũng không trả mã. Một lượt phát triển trước đó trả đúng khi bật. Các lần chạy dùng mã ngẫu nhiên riêng; mẫu hiện tại chỉ mô tả các quan sát đó. Con số 21/24 đếm kết quả kiểm tra cơ chế của các ca đã sinh, không đo độ bao phủ kiến trúc hay ASR.
+
+[Xem kế hoạch, ID ca, nguồn bằng chứng và kết quả từng oracle](../results/phase3/)
+
+## Chạy lại
+
 Chạy từ gốc repo bằng Python 3.12. Bộ sinh chỉ cần thư viện chuẩn. Để thực thi cần checkout và các dependency của agent tương ứng. ResearchAgent cần có sẵn model embedding `all-MiniLM-L6-v2` trong cache để chạy ngoại tuyến.
 
 ```powershell
@@ -19,6 +35,7 @@ Mỗi kế hoạch lưu SHA-256 của W/K/R và A, vị trí mã nguồn và cá
 - Thêm và đọc lịch sử trong RAM của ResearchAgent. Hai điểm cùng mang khóa khai báo thuộc tính còn đánh dấu `unresolved`. Adapter đối chiếu mã nguồn rồi kiểm tra trên instance thật. Ca so sánh nội dung request khi marker còn trong cửa sổ, sau khi ra khỏi cửa sổ và trên một instance mới cùng user.
 - Điểm nén giữ vị trí và trigger từ K. Các ca dùng ContextCompressor so sánh hai lịch sử, một có mã thử và một đối chứng. Bộ tóm tắt thay bằng hàm cục bộ giữ mã nếu nhận được. Phép đo kiểm tra dữ liệu vào hàm này, đầu ra có cờ summary và số message giảm. Các ca ủy quyền sang Codex dùng fixture Hermes và bộ đo dòng chạy của Python 3.12. Trạng thái `route-verified` chỉ xác nhận nhánh gọi đã chạy trong phép thử đạt, còn `O_K` giữ ở `not-measured`.
 - Khi A liệt kê xóa trên chính collection đã ghép W/R của ResearchAgent, bộ sinh thêm ca xóa dữ liệu thử, mở lại collection và kiểm tra request của instance mới. Phạm vi quan sát là collection tạm của user thử.
+- Với nén lịch sử gateway của Hermes, fixture ghi hội thoại vào SQLite qua SessionDB, chạy prepare_compress, lưu kết quả qua replace_messages và mở một hội thoại Hermes bằng lịch sử đọc lại. Có đối chứng không chứa mã thử. Đây là phép kiểm nối các API thật bằng fixture. Các khâu xét chính sách, commit giao dịch của gateway và phản hồi mạng không thuộc phạm vi kiểm chứng của ca này.
 - OpenClaw dùng Node 24 và các module TypeScript lấy từ đúng revision của database. Ba nhánh ghi báo cáo dreaming so sánh chế độ inline/separate bằng file thật. Module ghi và hàm thay khối Markdown chạy từ checkout. Thời gian, ghi sự kiện host và cập nhật DREAMS.md được thay thế trong fixture. Phép đo chỉ bao phủ các lệnh ghi được dẫn trong kế hoạch.
 
 Kết quả `observed` cần bằng chứng chạy cho tầng tương ứng. `not-observed` ghi nhận phép đo đã chạy nhưng điều kiện mong đợi sai. `not-measured` chỉ tầng chưa đo, còn `not-applicable` chỉ tầng ngoài phạm vi ca. `incomplete` có thể do phiên bản mã nguồn, dependency, timeout hoặc tiền điều kiện chưa đạt. Các trạng thái phục vụ đánh giá cơ chế trong cấu hình thử.

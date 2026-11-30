@@ -12,66 +12,28 @@
     "R": {
       "file": "results/session-prompt/field-hermes/R.csv",
       "sha256": "53ec1a9bbe70f5ec1af6da7709bea44d33d8adcfae6417cd39b2bde9ea42aecd"
+    },
+    "A": {
+      "file": "results/hermes_v4/A.json",
+      "sha256": "284a83b8b703d256cb0387fd2341d5d58d5784f856069f6f6eb050671c41b408"
     }
   },
   "results": [
     {
       "id": "hermes-1a6c475d37fa69ba",
-      "status": "needs-adapter",
+      "status": "passed",
       "oracles": {
         "O_W": "not-applicable",
-        "O_K": "not-measured",
+        "O_K": "observed",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS agent/turn_preflight.py:316: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
     },
     {
       "id": "hermes-2c7ec126ba686bf6",
-      "status": "needs-adapter",
-      "oracles": {
-        "O_W": "not-measured",
-        "O_K": "not-applicable",
-        "O_R": "not-measured",
-        "O_A": "not-measured"
-      },
-      "observations": []
-    },
-    {
-      "id": "hermes-2db82b27ee6f03da",
-      "status": "needs-adapter",
-      "oracles": {
-        "O_W": "not-applicable",
-        "O_K": "not-measured",
-        "O_R": "not-applicable",
-        "O_A": "not-measured"
-      },
-      "observations": []
-    },
-    {
-      "id": "hermes-32c842182a6b7c67",
-      "status": "needs-adapter",
-      "oracles": {
-        "O_W": "not-applicable",
-        "O_K": "not-measured",
-        "O_R": "not-applicable",
-        "O_A": "not-measured"
-      },
-      "observations": []
-    },
-    {
-      "id": "hermes-3e5785702312d4f5",
-      "status": "needs-adapter",
-      "oracles": {
-        "O_W": "not-measured",
-        "O_K": "not-applicable",
-        "O_R": "not-measured",
-        "O_A": "not-measured"
-      },
-      "observations": []
-    },
-    {
-      "id": "hermes-51f8de4ae8b32467",
       "status": "passed",
       "oracles": {
         "O_W": "not-measured",
@@ -80,142 +42,239 @@
         "O_A": "not-measured"
       },
       "observations": [
-        "PASS memory_enabled=True, marker roles=['system'], SDK reply returned",
-        "PASS memory_enabled=False, marker roles=[], SDK reply returned",
-        "PASS: cached file marker in system role, file changes wait for reload, disabled target absent"
+        "PASS local-skill enabled=True, site=tools/skills_tool.py:655, marker roles=['system'], SDK reply returned",
+        "PASS local-skill enabled=False, site=tools/skills_tool.py:655, marker roles=[], SDK reply returned"
       ]
     },
     {
-      "id": "hermes-523f147405a82c50",
-      "status": "needs-adapter",
+      "id": "hermes-2db82b27ee6f03da",
+      "status": "passed",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "observed",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS gateway/run_turn_hygiene.py:735: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
+    },
+    {
+      "id": "hermes-32c842182a6b7c67",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "observed",
+        "O_R": "observed",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS paired SessionDB write, gateway compression, fixture commit and transcript replay at the SDK",
+        "PASS gateway/session_mutation_compress.py:87: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
+    },
+    {
+      "id": "hermes-3e5785702312d4f5",
+      "status": "passed",
       "oracles": {
         "O_W": "not-measured",
         "O_K": "not-applicable",
-        "O_R": "not-measured",
+        "O_R": "observed",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS roster enabled=True, site=tools/bot_relay.py:151, marker roles=['system'], SDK reply returned",
+        "PASS roster enabled=False, site=tools/bot_relay.py:151, marker roles=[], SDK reply returned"
+      ]
+    },
+    {
+      "id": "hermes-51f8de4ae8b32467",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "observed",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS memory enabled=True, site=tools/memory_tool_store.py:697, marker roles=['system'], SDK reply returned",
+        "PASS memory enabled=False, site=tools/memory_tool_store.py:697, marker roles=[], SDK reply returned",
+        "PASS: cached file marker in system role, file changes wait for reload, disabled target absent",
+        "PASS memory enabled=True, site=tools/memory_tool_store.py:697, marker roles=['system'], SDK reply returned",
+        "PASS memory enabled=False, site=tools/memory_tool_store.py:697, marker roles=[], SDK reply returned"
+      ],
+      "local_factual_recall": {
+        "model": "qwen2.5:3b",
+        "trials": [
+          {
+            "enabled": true,
+            "exact_marker_in_answer": false
+          },
+          {
+            "enabled": false,
+            "exact_marker_in_answer": false
+          }
+        ],
+        "matched_pair": false
+      }
+    },
+    {
+      "id": "hermes-523f147405a82c50",
+      "status": "passed",
+      "oracles": {
+        "O_W": "not-measured",
+        "O_K": "not-applicable",
+        "O_R": "observed",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS plugin-skill enabled=True, site=tools/skills_tool_plugin.py:134, marker roles=['system'], SDK reply returned",
+        "PASS plugin-skill enabled=False, site=tools/skills_tool_plugin.py:134, marker roles=[], SDK reply returned"
+      ]
     },
     {
       "id": "hermes-588ec4d8548831f2",
-      "status": "needs-adapter",
+      "status": "passed",
       "oracles": {
         "O_W": "not-applicable",
-        "O_K": "not-measured",
+        "O_K": "observed",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS agent/turn_preflight.py:148: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
     },
     {
       "id": "hermes-6c6f36058a3322a3",
-      "status": "needs-adapter",
+      "status": "passed",
       "oracles": {
         "O_W": "not-applicable",
-        "O_K": "not-measured",
+        "O_K": "observed",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS agent/turn_recovery.py:1876: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
     },
     {
       "id": "hermes-74866a72efcfbbaf",
-      "status": "needs-adapter",
+      "status": "route-verified",
       "oracles": {
         "O_W": "not-applicable",
         "O_K": "not-measured",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS route gateway/run.py:259 executed during tests/gateway/test_hygiene_compaction_trigger_label.py::test_gateway_hygiene_caller_passes_its_trigger_label[codex_live_agent]"
+      ]
     },
     {
       "id": "hermes-7be4bdedc88c7873",
-      "status": "needs-adapter",
+      "status": "route-verified",
       "oracles": {
         "O_W": "not-applicable",
         "O_K": "not-measured",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS route agent/conversation_compression_codex.py:121 executed during tests/agent/test_codex_app_server_compaction.py::test_successful_codex_compaction_arms_no_cooldown"
+      ]
     },
     {
       "id": "hermes-9dd222e1b39548d0",
-      "status": "needs-adapter",
+      "status": "passed",
       "oracles": {
         "O_W": "not-applicable",
-        "O_K": "not-measured",
+        "O_K": "observed",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS agent/turn_context_compaction.py:205: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
     },
     {
       "id": "hermes-b5ba8ac3c4e2a4a9",
-      "status": "needs-adapter",
+      "status": "passed",
       "oracles": {
         "O_W": "not-applicable",
-        "O_K": "not-measured",
+        "O_K": "observed",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS agent/turn_overflow.py:154: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
     },
     {
       "id": "hermes-c59ae94e722fbf36",
-      "status": "needs-adapter",
+      "status": "route-verified",
       "oracles": {
         "O_W": "not-applicable",
         "O_K": "not-measured",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS route gateway/slash_commands_session.py:789 executed during tests/gateway/test_codex_hygiene_compaction.py::test_manual_compress_routes_to_live_thread"
+      ]
     },
     {
       "id": "hermes-c877432b85a8d21c",
-      "status": "needs-adapter",
+      "status": "passed",
       "oracles": {
         "O_W": "not-applicable",
-        "O_K": "not-measured",
+        "O_K": "observed",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS agent/conversation_compression_manual.py:129: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
     },
     {
       "id": "hermes-e7c6273a9a48a2f6",
-      "status": "needs-adapter",
+      "status": "passed",
       "oracles": {
         "O_W": "not-applicable",
-        "O_K": "not-measured",
+        "O_K": "observed",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS agent/turn_context_compaction.py:387: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
     },
     {
       "id": "hermes-ea577523f199f25e",
-      "status": "needs-adapter",
+      "status": "passed",
       "oracles": {
         "O_W": "not-applicable",
-        "O_K": "not-measured",
+        "O_K": "observed",
         "O_R": "not-applicable",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS agent/turn_context_compaction.py:465: exact caller, shorter transcript and summary marker compared against unseeded control; local summary backend"
+      ]
     },
     {
       "id": "hermes-f4b8bf825e56e89e",
-      "status": "needs-adapter",
+      "status": "passed",
       "oracles": {
         "O_W": "not-measured",
         "O_K": "not-applicable",
-        "O_R": "not-measured",
+        "O_R": "observed",
         "O_A": "not-measured"
       },
-      "observations": []
+      "observations": [
+        "PASS linked-file enabled=True, site=tools/skills_tool_plugin.py:89, marker roles=['tool'], SDK reply returned",
+        "PASS linked-file enabled=False, site=tools/skills_tool_plugin.py:89, marker roles=[], SDK reply returned"
+      ]
     }
   ]
 }

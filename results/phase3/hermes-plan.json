@@ -106,7 +106,9 @@
       "setup": "Exercise manual with a labeled history and a control history.",
       "check": "Observe entry at gateway/session_mutation_compress.py:87 before comparing the compression output.",
       "oracles": [
-        "O_K"
+        "O_W",
+        "O_K",
+        "O_R"
       ],
       "id": "hermes-32c842182a6b7c67"
     },

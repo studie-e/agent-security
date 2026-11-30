@@ -1,5 +1,7 @@
 # agent-memory-core v0.2: lõi tổng quát CodeQL(P) ⇒ {W, K, R, A}
 
+Phần III dùng đầu ra CodeQL để sinh và chạy testcase theo cơ chế bộ nhớ của Hermes, ResearchAgent và OpenClaw. [Hướng dẫn chạy](phase3/README.md) · [Kế hoạch và kết quả từng agent](results/phase3/)
+
     CODEQL=/path/to/codeql RAM=5000 ./run.sh <thư_mục_source_agent> out
     # -> out/W.csv, R.csv, K.csv, Omega.csv, StoreFlow.csv, WritePaths.csv, A.json
 
