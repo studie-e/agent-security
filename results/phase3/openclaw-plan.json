@@ -13,6 +13,10 @@
       "file": "results/openclaw_js_v3/R.csv",
       "sha256": "5ff0cb4096eb396b94fd18d1a6505a7a6878386e5c8bea97c3c158bd9f566bd8"
     },
+    "FileWriteOperands": {
+      "file": "results/openclaw-write-operands/FileWriteOperands.csv",
+      "sha256": "29a54a6dba026f21d3086aee3bdc4619714251d806183fa5c214745e547d2718"
+    },
     "A": {
       "file": "results/openclaw_js_v3/A.json",
       "sha256": "29a488c8bf28ecf1a499f916181bdad52a3e0d774e57e1966eaeb13929025ae2"
@@ -41,12 +45,41 @@
           "sigma": "replace"
         }
       ],
+      "support": [
+        {
+          "table": "FileWriteOperands",
+          "l": "extensions/memory-core/src/dreaming-markdown.ts:145",
+          "fn": "writeDeepDreamingReport",
+          "path_variable": "reportPath"
+        }
+      ],
       "setup": "Create a daily note in a disposable workspace and vary the storage mode.",
       "check": "Verify the selected write site, replacement and preservation of the operator note.",
       "oracles": [
         "O_W"
       ],
       "id": "openclaw-2c21eac31983b7b7"
+    },
+    {
+      "mechanism": "workspace-memory-file",
+      "mode": "edit",
+      "adapter": "openclaw-tool",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "src/agents/sessions/tools/edit.ts:111",
+          "fn": "writeFile",
+          "beta": "file",
+          "store": "unresolved:src/agents/sessions/tools/edit.ts:111",
+          "sigma": "replace"
+        }
+      ],
+      "setup": "Invoke the session tool on MEMORY.md in an isolated workspace.",
+      "check": "Compare persisted bytes and exact selected write count against a no-op control.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "openclaw-640d60bca08d1f06"
     },
     {
       "mechanism": "dreaming-report",
@@ -60,6 +93,14 @@
           "beta": "file",
           "store": "unresolved:extensions/memory-core/src/dreaming-markdown.ts:91",
           "sigma": "replace"
+        }
+      ],
+      "support": [
+        {
+          "table": "FileWriteOperands",
+          "l": "extensions/memory-core/src/dreaming-markdown.ts:91",
+          "fn": "writeDailyDreamingPhaseBlock",
+          "path_variable": "inlinePath"
         }
       ],
       "setup": "Create a daily note in a disposable workspace and vary the storage mode.",
@@ -83,12 +124,41 @@
           "sigma": "replace"
         }
       ],
+      "support": [
+        {
+          "table": "FileWriteOperands",
+          "l": "extensions/memory-core/src/dreaming-markdown.ts:108",
+          "fn": "writeDailyDreamingPhaseBlock",
+          "path_variable": "reportPath"
+        }
+      ],
       "setup": "Create a daily note in a disposable workspace and vary the storage mode.",
       "check": "Verify the selected write site, replacement and preservation of the operator note.",
       "oracles": [
         "O_W"
       ],
       "id": "openclaw-e2b3c7bedf398c9f"
+    },
+    {
+      "mechanism": "workspace-memory-file",
+      "mode": "write",
+      "adapter": "openclaw-tool",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "src/agents/sessions/tools/write.ts:86",
+          "fn": "writeFile",
+          "beta": "file",
+          "store": "unresolved:src/agents/sessions/tools/write.ts:86",
+          "sigma": "replace"
+        }
+      ],
+      "setup": "Invoke the session tool on MEMORY.md in an isolated workspace.",
+      "check": "Compare persisted bytes and exact selected write count against a no-op control.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "openclaw-e40e4ae38d8c730f"
     }
   ]
 }

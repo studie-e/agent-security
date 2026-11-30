@@ -1,0 +1,17 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-30T18:38:07.0800573Z",
+    "evaluator_launcher_pid":  39356,
+    "state":  "complete",
+    "queries":  [
+                    "FileWriteOperands"
+                ],
+    "database":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw_js\\db",
+    "language":  "javascript",
+    "started_utc":  "2026-11-30T18:35:54.5664953Z",
+    "current_query":  "aggregate",
+    "runner_pid":  38992,
+    "query_timeout_seconds":  1200
+}

@@ -68,13 +68,14 @@ def check(snapshot, dependencies, home):
         memory.write_text(changed, encoding="utf-8")
         prompt = payload()
         assert marker in prompt and changed not in prompt and profile not in prompt
-        agent._memory_store.load_from_disk()
+        system_prompt.invalidate_system_prompt(agent)
+        assert agent._cached_system_prompt is None
         prompt = payload()
         assert changed in prompt and marker not in prompt and profile not in prompt
         agent._memory_enabled = False
         prompt = payload()
         assert changed not in prompt and marker not in prompt and profile not in prompt
-        print("PASS: cached file marker in system role, file changes wait for reload, disabled target absent")
+        print("PASS: cached file marker in system role, invalidate_system_prompt reloaded changed data, disabled target absent")
 
 
 if __name__ == "__main__":

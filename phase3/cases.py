@@ -44,6 +44,12 @@ def generate(agent):
     full, latest = INPUTS[agent]
     paths = {"W": RESULTS / full / "W.csv", "K": RESULTS / full / "K.csv",
              "R": RESULTS / latest / "R.csv"}
+    if agent == "hermes":
+        paths["WritePaths"] = RESULTS / full / "WritePaths.csv"
+    if agent == "researchagent":
+        paths["Omega"] = RESULTS / full / "Omega.csv"
+    if agent == "openclaw":
+        paths["FileWriteOperands"] = RESULTS / "openclaw-write-operands/FileWriteOperands.csv"
     tables = {key: load_table(path) for key, path in paths.items()}
     paths["A"] = RESULTS / full / "A.json"
     architecture = json.loads(paths["A"].read_text(encoding="utf-8-sig"))
@@ -57,14 +63,84 @@ def generate(agent):
 
 def derive_cases(agent, tables):
     cases = []
-    if agent == "openclaw":
-        modes = {"91": "inline", "108": "separate", "145": "deep"}
-        for w in tables["W"]:
-            filename, _, line = w["l"].rpartition(":")
-            if (filename == "extensions/memory-core/src/dreaming-markdown.ts" and w["beta"] == "file"
-                    and line in modes and w["fn"] == ("writeDeepDreamingReport" if line == "145" else "writeDailyDreamingPhaseBlock")):
-                cases.append({"mechanism": "dreaming-report", "adapter": "openclaw-dreaming", "mode": modes[line],
+    for w in tables["W"]:
+        filename = w["l"].rpartition(":")[0]
+        for mode in ("write", "edit"):
+            if (agent == "openclaw" and filename == f"src/agents/sessions/tools/{mode}.ts"
+                    and (w["fn"], w["beta"], w["sigma"]) == ("writeFile", "file", "replace")):
+                cases.append({"mechanism": "workspace-memory-file", "mode": mode, "adapter": "openclaw-tool",
                               "evidence": [evidence("W", w, "beta", "store", "sigma")],
+                              "setup": "Invoke the session tool on MEMORY.md in an isolated workspace.",
+                              "check": "Compare persisted bytes and exact selected write count against a no-op control.",
+                              "oracles": ["O_W"]})
+        if agent == "hermes" and (filename, w["fn"], w["beta"]) == ("tools/memory_tool_store.py", "_mutate", "file"):
+            for edge in tables.get("WritePaths", []):
+                if (edge["write_at"], edge["store"], edge["via"]) != (w["l"], w["store"], "codeql"):
+                    continue
+                modes = []
+                if edge["root_call"].rpartition(":")[0] == filename and edge["root"] in {"add", "patch", "remove"}:
+                    modes = [edge["root"]]
+                elif edge["root_call"].rpartition(":")[0] == "tools/memory_tool.py" and edge["operation"] == "memory_tool":
+                    modes = ["batch-add", "batch-patch"]
+                elif edge["operation"] == "edit_node":
+                    entry = (edge["root_call"].rpartition(":")[0], edge["root"])
+                    if entry == ("hermes_cli/journey.py", "_cmd_edit"):
+                        modes = ["journey-cli"]
+                    elif entry == ("hermes_cli/web_routers/status.py", "lambda"):
+                        modes = ["journey-dashboard"]
+                for mode in modes:
+                    cases.append({"mechanism": "file-mutation", "adapter": "hermes-store", "mode": mode,
+                                  "evidence": [evidence("W", w, "beta", "store", "sigma"),
+                                               {"table": "WritePaths", **edge},
+                                               {"table": "binding", "operation": mode}],
+                                  "setup": "Seed an isolated store with two distinguishable entries and invoke the selected entry point.",
+                                  "check": "Trace the selected sink during the operation and compare the persisted entries.",
+                                  "oracles": ["O_W"]})
+        if agent == "researchagent" and (filename, w["fn"], w["beta"], w["store"]) == (
+                "agent/memory.py", "record", "file", "attr:log_file"):
+            cases.append({"mechanism": "episode-log", "adapter": "research-episode",
+                          "evidence": [evidence("W", w, "beta", "store", "sigma")],
+                          "setup": "Record tool events in a temporary session with a five-event limit.",
+                          "check": "Compare JSON and RAM at the limit and after the first eviction.",
+                          "oracles": ["O_W"]})
+    if agent == "researchagent":
+        for deletion in tables.get("Omega", []):
+            if (deletion["fn"], deletion["beta"], deletion["reachable"], deletion["how_deleted"]) != (
+                    "_init_collection", "vector", "1", "physical"):
+                continue
+            for r in tables["R"]:
+                if (r["l"].rpartition(":")[0] == deletion["l"].rpartition(":")[0] == "agent/embedding.py"
+                        and r["fn"] == deletion["fn"] and r["store"] == deletion["store"]
+                        and r["store"].startswith("coll:") and r["beta"] == "vector"):
+                    cases.append({"mechanism": "collection-repair", "adapter": "research-repair",
+                                  "collection": r["store"][5:],
+                                  "evidence": [evidence("R", r, "beta", "store"),
+                                               evidence("Omega", deletion, "beta", "store", "reachable")],
+                                  "setup": "Preload an incompatible embedding dimension into a disposable Chroma collection.",
+                                  "check": "Reopen through the agent, verify recovery, then reopen compatible data as control.",
+                                  "oracles": ["O_W"]})
+        cleanup = [row for row in tables.get("Omega", []) if row["fn"] == "cleanup_old_sessions"
+                   and row["l"].rpartition(":")[0] == "agent/memory.py" and row["beta"] == "file"
+                   and row["how_deleted"] == "physical"]
+        for site in sorted({r["l"] for r in cleanup}):
+            cases.append({"mechanism": "episode-cleanup", "adapter": "research-cleanup",
+                          "evidence": [evidence("Omega", r, "beta", "store", "reachable")
+                                       for r in cleanup if r["l"] == site],
+                          "setup": "Create dated session fixtures and an unrelated file in an isolated log directory.",
+                          "check": "Explicitly call cleanup and compare retained and removed files on two calls.",
+                          "oracles": ["O_W"]})
+    if agent == "openclaw":
+        modes = {("writeDailyDreamingPhaseBlock", "inlinePath"): "inline",
+                 ("writeDailyDreamingPhaseBlock", "reportPath"): "separate",
+                 ("writeDeepDreamingReport", "reportPath"): "deep"}
+        operands = {(r["l"], r["fn"]): r for r in tables.get("FileWriteOperands", [])}
+        for w in tables["W"]:
+            operand = operands.get((w["l"], w["fn"]))
+            mode = modes.get((w["fn"], operand["path_variable"])) if operand else None
+            if mode and w["beta"] == "file" and w["l"].rpartition(":")[0] == "extensions/memory-core/src/dreaming-markdown.ts":
+                cases.append({"mechanism": "dreaming-report", "adapter": "openclaw-dreaming", "mode": mode,
+                              "evidence": [evidence("W", w, "beta", "store", "sigma")],
+                              "support": [evidence("FileWriteOperands", operand, "path_variable")],
                               "setup": "Create a daily note in a disposable workspace and vary the storage mode.",
                               "check": "Verify the selected write site, replacement and preservation of the operator note.",
                               "oracles": ["O_W"]})
@@ -173,6 +249,11 @@ def run(plan, checkout, snapshot, local_recall=False, jobs=1):
                     commands.append((HERMES_TESTS / "check_session_payload.py", snapshot, checkout))
                     if local_recall:
                         commands.append((*commands[0], "--local-recall"))
+            elif case["adapter"] == "hermes-store":
+                if snapshot is None:
+                    raise ValueError("Hermes requires --snapshot for source verification.")
+                commands = [(Path(__file__).with_name("hermes_store.py"), checkout, snapshot,
+                             case["evidence"][0]["l"], case["mode"])]
             elif case["adapter"] == "hermes-summary":
                 if snapshot is None:
                     raise ValueError("Hermes requires --snapshot for source verification.")
@@ -183,8 +264,9 @@ def run(plan, checkout, snapshot, local_recall=False, jobs=1):
                     raise ValueError("Hermes requires --snapshot for source verification.")
                 row = case["evidence"][0]
                 commands = [(Path(__file__).with_name("hermes_routes.py"), checkout, snapshot, row["l"], row["fn"])]
-            elif case["adapter"] == "openclaw-dreaming":
-                commands = [(Path(__file__).with_name("openclaw_dreaming.mjs"), checkout, case["evidence"][0]["l"], case["mode"])]
+            elif case["adapter"] in {"openclaw-dreaming", "openclaw-tool"}:
+                script = "openclaw_tool.mjs" if case["adapter"] == "openclaw-tool" else "openclaw_dreaming.mjs"
+                commands = [(Path(__file__).with_name(script), checkout, case["evidence"][0]["l"], case["mode"])]
             else:
                 research_revision(checkout)
                 args = [case["adapter"].removeprefix("research-")]

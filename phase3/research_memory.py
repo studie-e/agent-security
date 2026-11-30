@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -38,6 +39,46 @@ def check(checkout, mechanism, collection):
             patch("socket.socket.connect", side_effect=OSError("offline")), \
             patch.object(httpx.HTTPTransport, "handle_request", intercept), patch.object(Path, "home", return_value=home):
         from main import ResearchAgent
+
+        if mechanism == "repair":
+            import chromadb
+            from agent.embedding import EmbeddingLayer, _LocalEmbedFn
+            directory = str(home / "repair")
+            db = chromadb.PersistentClient(path=directory)
+            legacy = db.get_or_create_collection(collection, embedding_function=_LocalEmbedFn())
+            legacy.add(ids=["old"], documents=["old catalog"], embeddings=[[0.1, 0.2]])
+            assert legacy.count() == 1
+            fresh = EmbeddingLayer(directory)
+            assert fresh.col.name == collection and fresh.col.count() == 0
+            fresh.add_documents([marker], {"type": "catalog"})
+            measured("O_W", EmbeddingLayer(directory).peek() == [marker])
+            print("PASS incompatible two-dimensional record reset; compatible record survived the next initialization")
+            return
+
+        if mechanism in {"episode", "cleanup"}:
+            from agent.memory import EpisodicMemory, MemoryManager
+            log = EpisodicMemory(log_dir=str(home / "episodes"), max_episodes=5)
+            if mechanism == "cleanup":
+                now = int(time.time())
+                old, recent, extra = [log.log_dir / name for name in
+                                      (f"session_{now-8*86400}.json", f"session_{now}.json", "manual.json")]
+                for item in (old, recent, extra):
+                    item.write_text("[]", encoding="utf-8")
+                measured("O_W", log.cleanup_old_sessions() == 1 and not old.exists() and recent.exists()
+                         and extra.exists() and log.cleanup_old_sessions() == 0)
+                print("PASS explicitly invoked cleanup removed only the expired session; second call removed zero")
+                return
+            manager = MemoryManager.__new__(MemoryManager)
+            manager.episodic = log
+            for i in range(6):
+                manager.on_tool_call("catalog", str(i), marker)
+                entries = json.loads(log.log_file.read_text(encoding="utf-8"))
+                expected = range(i + 1) if i < 5 else range(2, 6)
+                assert entries == log.episodes and [e["data"]["input"] for e in entries] == list(map(str, expected))
+                assert all(e["type"] == "tool_call" and e["data"]["output"] == marker for e in entries)
+            measured("O_W", len(entries) == 4)
+            print("PASS tool events persisted in order; log retained five at threshold and newest four after sixth")
+            return
 
         query = "What was recorded about the lunar observatory?"
         def observe(agent):
@@ -91,7 +132,7 @@ def check(checkout, mechanism, collection):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path)
-    parser.add_argument("mechanism", choices=["vector", "history", "reset"])
+    parser.add_argument("mechanism", choices=["vector", "history", "reset", "episode", "cleanup", "repair"])
     parser.add_argument("collection", nargs="?")
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()

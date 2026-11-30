@@ -13,6 +13,10 @@
       "file": "results/session-prompt/field-researchagent/R.csv",
       "sha256": "26a80b2b14396a5626cdf9642cd9cacfe2cccfd31c1c9256f655b8333853db2f"
     },
+    "Omega": {
+      "file": "results/researchagent_v2/Omega.csv",
+      "sha256": "ea08c2bc606b25ab2d0ff13c57598ae968396eedf939cbc1a060bbdcb9f11215"
+    },
     "A": {
       "file": "results/researchagent_v2/A.json",
       "sha256": "b39be9cd21138c7f30f52b702bbf72193809959762412a6f041948331b6be49b"
@@ -56,6 +60,45 @@
       },
       "observations": [
         "PASS: history reached the SDK within a 10-exchange window; absent after eviction and in an independent instance"
+      ]
+    },
+    {
+      "id": "researchagent-bdbc4eba824f9680",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS incompatible two-dimensional record reset; compatible record survived the next initialization"
+      ]
+    },
+    {
+      "id": "researchagent-cacc0c55aa27118f",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS explicitly invoked cleanup removed only the expired session; second call removed zero"
+      ]
+    },
+    {
+      "id": "researchagent-ed30cbe788f4a143",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS tool events persisted in order; log retained five at threshold and newest four after sixth"
       ]
     }
   ]

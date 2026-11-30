@@ -13,6 +13,10 @@
       "file": "results/session-prompt/field-hermes/R.csv",
       "sha256": "53ec1a9bbe70f5ec1af6da7709bea44d33d8adcfae6417cd39b2bde9ea42aecd"
     },
+    "WritePaths": {
+      "file": "results/hermes_v4/WritePaths.csv",
+      "sha256": "9709fd2bb12eef40188f09fa416a4e58111a2768b2df06915c511a18d85c1b9b"
+    },
     "A": {
       "file": "results/hermes_v4/A.json",
       "sha256": "284a83b8b703d256cb0387fd2341d5d58d5784f856069f6f6eb050671c41b408"
@@ -27,6 +31,42 @@
     "observed_delete_matches": []
   },
   "cases": [
+    {
+      "mechanism": "file-mutation",
+      "adapter": "hermes-store",
+      "mode": "journey-dashboard",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "tools/memory_tool_store.py:400",
+          "fn": "_mutate",
+          "beta": "file",
+          "store": "call:_path_for",
+          "sigma": "replace"
+        },
+        {
+          "table": "WritePaths",
+          "write_at": "tools/memory_tool_store.py:400",
+          "store": "call:_path_for",
+          "root": "lambda",
+          "root_call": "hermes_cli/web_routers/status.py:824",
+          "operation": "edit_node",
+          "via": "codeql",
+          "selector": "",
+          "in_loop": "0"
+        },
+        {
+          "table": "binding",
+          "operation": "journey-dashboard"
+        }
+      ],
+      "setup": "Seed an isolated store with two distinguishable entries and invoke the selected entry point.",
+      "check": "Trace the selected sink during the operation and compare the persisted entries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "hermes-12ce26d6b2fa9f25"
+    },
     {
       "mechanism": "compression-event",
       "adapter": "hermes-summary",
@@ -203,6 +243,42 @@
       "id": "hermes-588ec4d8548831f2"
     },
     {
+      "mechanism": "file-mutation",
+      "adapter": "hermes-store",
+      "mode": "add",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "tools/memory_tool_store.py:400",
+          "fn": "_mutate",
+          "beta": "file",
+          "store": "call:_path_for",
+          "sigma": "replace"
+        },
+        {
+          "table": "WritePaths",
+          "write_at": "tools/memory_tool_store.py:400",
+          "store": "call:_path_for",
+          "root": "add",
+          "root_call": "tools/memory_tool_store.py:419",
+          "operation": "_mutate",
+          "via": "codeql",
+          "selector": "",
+          "in_loop": "0"
+        },
+        {
+          "table": "binding",
+          "operation": "add"
+        }
+      ],
+      "setup": "Seed an isolated store with two distinguishable entries and invoke the selected entry point.",
+      "check": "Trace the selected sink during the operation and compare the persisted entries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "hermes-6c03737e59e0bf88"
+    },
+    {
       "mechanism": "compression-event",
       "adapter": "hermes-summary",
       "evidence": [
@@ -243,6 +319,78 @@
       "id": "hermes-74866a72efcfbbaf"
     },
     {
+      "mechanism": "file-mutation",
+      "adapter": "hermes-store",
+      "mode": "batch-add",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "tools/memory_tool_store.py:400",
+          "fn": "_mutate",
+          "beta": "file",
+          "store": "call:_path_for",
+          "sigma": "replace"
+        },
+        {
+          "table": "WritePaths",
+          "write_at": "tools/memory_tool_store.py:400",
+          "store": "call:_path_for",
+          "root": "lambda",
+          "root_call": "tools/memory_tool.py:472",
+          "operation": "memory_tool",
+          "via": "codeql",
+          "selector": "",
+          "in_loop": "0"
+        },
+        {
+          "table": "binding",
+          "operation": "batch-add"
+        }
+      ],
+      "setup": "Seed an isolated store with two distinguishable entries and invoke the selected entry point.",
+      "check": "Trace the selected sink during the operation and compare the persisted entries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "hermes-74babea286d80c82"
+    },
+    {
+      "mechanism": "file-mutation",
+      "adapter": "hermes-store",
+      "mode": "remove",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "tools/memory_tool_store.py:400",
+          "fn": "_mutate",
+          "beta": "file",
+          "store": "call:_path_for",
+          "sigma": "replace"
+        },
+        {
+          "table": "WritePaths",
+          "write_at": "tools/memory_tool_store.py:400",
+          "store": "call:_path_for",
+          "root": "remove",
+          "root_call": "tools/memory_tool_store.py:474",
+          "operation": "_edit",
+          "via": "codeql",
+          "selector": "",
+          "in_loop": "0"
+        },
+        {
+          "table": "binding",
+          "operation": "remove"
+        }
+      ],
+      "setup": "Seed an isolated store with two distinguishable entries and invoke the selected entry point.",
+      "check": "Trace the selected sink during the operation and compare the persisted entries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "hermes-7ab7d55bf0d92a89"
+    },
+    {
       "mechanism": "compression-event",
       "adapter": "hermes-route",
       "evidence": [
@@ -281,6 +429,42 @@
         "O_K"
       ],
       "id": "hermes-9dd222e1b39548d0"
+    },
+    {
+      "mechanism": "file-mutation",
+      "adapter": "hermes-store",
+      "mode": "batch-patch",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "tools/memory_tool_store.py:400",
+          "fn": "_mutate",
+          "beta": "file",
+          "store": "call:_path_for",
+          "sigma": "replace"
+        },
+        {
+          "table": "WritePaths",
+          "write_at": "tools/memory_tool_store.py:400",
+          "store": "call:_path_for",
+          "root": "lambda",
+          "root_call": "tools/memory_tool.py:472",
+          "operation": "memory_tool",
+          "via": "codeql",
+          "selector": "",
+          "in_loop": "0"
+        },
+        {
+          "table": "binding",
+          "operation": "batch-patch"
+        }
+      ],
+      "setup": "Seed an isolated store with two distinguishable entries and invoke the selected entry point.",
+      "check": "Trace the selected sink during the operation and compare the persisted entries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "hermes-a89643d490c1906d"
     },
     {
       "mechanism": "compression-event",
@@ -341,6 +525,78 @@
         "O_K"
       ],
       "id": "hermes-c877432b85a8d21c"
+    },
+    {
+      "mechanism": "file-mutation",
+      "adapter": "hermes-store",
+      "mode": "journey-cli",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "tools/memory_tool_store.py:400",
+          "fn": "_mutate",
+          "beta": "file",
+          "store": "call:_path_for",
+          "sigma": "replace"
+        },
+        {
+          "table": "WritePaths",
+          "write_at": "tools/memory_tool_store.py:400",
+          "store": "call:_path_for",
+          "root": "_cmd_edit",
+          "root_call": "hermes_cli/journey.py:316",
+          "operation": "edit_node",
+          "via": "codeql",
+          "selector": "",
+          "in_loop": "0"
+        },
+        {
+          "table": "binding",
+          "operation": "journey-cli"
+        }
+      ],
+      "setup": "Seed an isolated store with two distinguishable entries and invoke the selected entry point.",
+      "check": "Trace the selected sink during the operation and compare the persisted entries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "hermes-ce7d549d25648d82"
+    },
+    {
+      "mechanism": "file-mutation",
+      "adapter": "hermes-store",
+      "mode": "patch",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "tools/memory_tool_store.py:400",
+          "fn": "_mutate",
+          "beta": "file",
+          "store": "call:_path_for",
+          "sigma": "replace"
+        },
+        {
+          "table": "WritePaths",
+          "write_at": "tools/memory_tool_store.py:400",
+          "store": "call:_path_for",
+          "root": "patch",
+          "root_call": "tools/memory_tool_store.py:446",
+          "operation": "_patch",
+          "via": "codeql",
+          "selector": "",
+          "in_loop": "0"
+        },
+        {
+          "table": "binding",
+          "operation": "patch"
+        }
+      ],
+      "setup": "Seed an isolated store with two distinguishable entries and invoke the selected entry point.",
+      "check": "Trace the selected sink during the operation and compare the persisted entries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "hermes-d6cb18a3172d41e8"
     },
     {
       "mechanism": "compression-event",

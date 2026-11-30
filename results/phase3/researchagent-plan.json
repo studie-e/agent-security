@@ -13,6 +13,10 @@
       "file": "results/session-prompt/field-researchagent/R.csv",
       "sha256": "26a80b2b14396a5626cdf9642cd9cacfe2cccfd31c1c9256f655b8333853db2f"
     },
+    "Omega": {
+      "file": "results/researchagent_v2/Omega.csv",
+      "sha256": "ea08c2bc606b25ab2d0ff13c57598ae968396eedf939cbc1a060bbdcb9f11215"
+    },
     "A": {
       "file": "results/researchagent_v2/A.json",
       "sha256": "b39be9cd21138c7f30f52b702bbf72193809959762412a6f041948331b6be49b"
@@ -120,6 +124,82 @@
         "O_R"
       ],
       "id": "researchagent-9b96f4bb02637023"
+    },
+    {
+      "mechanism": "collection-repair",
+      "adapter": "research-repair",
+      "collection": "agent_memory",
+      "evidence": [
+        {
+          "table": "R",
+          "l": "agent/embedding.py:44",
+          "fn": "_init_collection",
+          "beta": "vector",
+          "store": "coll:agent_memory"
+        },
+        {
+          "table": "Omega",
+          "l": "agent/embedding.py:50",
+          "fn": "_init_collection",
+          "beta": "vector",
+          "store": "coll:agent_memory",
+          "reachable": "1"
+        }
+      ],
+      "setup": "Preload an incompatible embedding dimension into a disposable Chroma collection.",
+      "check": "Reopen through the agent, verify recovery, then reopen compatible data as control.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "researchagent-bdbc4eba824f9680"
+    },
+    {
+      "mechanism": "episode-cleanup",
+      "adapter": "research-cleanup",
+      "evidence": [
+        {
+          "table": "Omega",
+          "l": "agent/memory.py:103",
+          "fn": "cleanup_old_sessions",
+          "beta": "file",
+          "store": "var:log_file",
+          "reachable": "0"
+        },
+        {
+          "table": "Omega",
+          "l": "agent/memory.py:103",
+          "fn": "cleanup_old_sessions",
+          "beta": "file",
+          "store": "unresolved:glob:agent/memory.py:99",
+          "reachable": "0"
+        }
+      ],
+      "setup": "Create dated session fixtures and an unrelated file in an isolated log directory.",
+      "check": "Explicitly call cleanup and compare retained and removed files on two calls.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "researchagent-cacc0c55aa27118f"
+    },
+    {
+      "mechanism": "episode-log",
+      "adapter": "research-episode",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "agent/memory.py:92",
+          "fn": "record",
+          "beta": "file",
+          "store": "attr:log_file",
+          "sigma": "replace"
+        }
+      ],
+      "setup": "Record tool events in a temporary session with a five-event limit.",
+      "check": "Compare JSON and RAM at the limit and after the first eviction.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "researchagent-ed30cbe788f4a143"
     }
   ]
 }

@@ -23,10 +23,23 @@ class GenerationTests(unittest.TestCase):
     def test_openclaw_daily_branches_stay_distinct_with_unknown_store_keys(self):
         rows = [dict(l=f"extensions/memory-core/src/dreaming-markdown.ts:{n}",
                      fn="writeDailyDreamingPhaseBlock", beta="file", store="unresolved", sigma="replace")
-                for n in (91, 108, 300)]
-        cases = derive_cases("openclaw", {"W": rows, "K": [], "R": []})
+                for n in (191, 208, 91)]
+        operands = [dict(l=w["l"], fn=w["fn"], path_variable=operand)
+                    for w, operand in zip(rows, ["inlinePath", "reportPath", "unrelated"])]
+        cases = derive_cases("openclaw", {"W": rows, "K": [], "R": [], "FileWriteOperands": operands})
         self.assertEqual({c["mode"] for c in cases}, {"inline", "separate"})
         self.assertEqual(len({c["id"] for c in cases}), 2)
+
+    def test_file_mutation_requires_the_same_store_and_a_resolved_edge(self):
+        w = dict(l="tools/memory_tool_store.py:25", fn="_mutate", beta="file", sigma="replace", store="call:path")
+        edge = dict(write_at=w["l"], root_call="tools/memory_tool_store.py:35", root="add", operation="_mutate",
+                    via="codeql", store="call:path")
+        tables = {"W": [w], "K": [], "R": [], "WritePaths": [edge]}
+        self.assertEqual([c["mode"] for c in derive_cases("hermes", tables)], ["add"])
+        edge["store"] = "call:other"
+        self.assertEqual(derive_cases("hermes", tables), [])
+        edge.update(store=w["store"], via="unique-name")
+        self.assertEqual(derive_cases("hermes", tables), [])
 
     def test_cache_evidence_is_required_and_other_files_do_not_reuse_the_adapter(self):
         read = dict(l="another.py:10", fn="read", beta="file", store="param:path", iota_k="session-start",

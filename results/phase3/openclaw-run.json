@@ -13,6 +13,10 @@
       "file": "results/openclaw_js_v3/R.csv",
       "sha256": "5ff0cb4096eb396b94fd18d1a6505a7a6878386e5c8bea97c3c158bd9f566bd8"
     },
+    "FileWriteOperands": {
+      "file": "results/openclaw-write-operands/FileWriteOperands.csv",
+      "sha256": "29a54a6dba026f21d3086aee3bdc4619714251d806183fa5c214745e547d2718"
+    },
     "A": {
       "file": "results/openclaw_js_v3/A.json",
       "sha256": "29a488c8bf28ecf1a499f916181bdad52a3e0d774e57e1966eaeb13929025ae2"
@@ -30,6 +34,19 @@
       },
       "observations": [
         "PASS extensions/memory-core/src/dreaming-markdown.ts:145: selected write observed in deep mode, replacement and control verified"
+      ]
+    },
+    {
+      "id": "openclaw-640d60bca08d1f06",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS src/agents/sessions/tools/edit.ts:111: edit executed on MEMORY.md, no-op skipped sink, changed bytes read back"
       ]
     },
     {
@@ -56,6 +73,19 @@
       },
       "observations": [
         "PASS extensions/memory-core/src/dreaming-markdown.ts:108: selected write observed in separate mode, replacement and control verified"
+      ]
+    },
+    {
+      "id": "openclaw-e40e4ae38d8c730f",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS src/agents/sessions/tools/write.ts:86: write executed on MEMORY.md, no-op skipped sink, changed bytes read back"
       ]
     }
   ]
