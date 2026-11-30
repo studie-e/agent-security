@@ -1,0 +1,389 @@
+{
+  "agent": "hermes",
+  "inputs": {
+    "W": {
+      "file": "results/hermes_v4/W.csv",
+      "sha256": "440e8d207a48759ac22b907aeb114e2f7c7a3002a8e38a0c1c33664c2ad29c8a"
+    },
+    "K": {
+      "file": "results/hermes_v4/K.csv",
+      "sha256": "6a307d92455692dc7bb9d0e50c046aab4139ee4327d8af3e3d3de1e9b1f73d6e"
+    },
+    "R": {
+      "file": "results/session-prompt/field-hermes/R.csv",
+      "sha256": "53ec1a9bbe70f5ec1af6da7709bea44d33d8adcfae6417cd39b2bde9ea42aecd"
+    }
+  },
+  "cases": [
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "agent/turn_preflight.py:316",
+          "fn": "compress_after_tool_results",
+          "callee": "_compress_context",
+          "theta_j": "trigger:post_tool",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise trigger:post_tool with a labeled history and a control history.",
+      "check": "Observe entry at agent/turn_preflight.py:316 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-1a6c475d37fa69ba"
+    },
+    {
+      "mechanism": "file-to-prompt-field",
+      "evidence": [
+        {
+          "table": "R",
+          "l": "tools/skills_tool.py:655",
+          "fn": "skill_view",
+          "beta": "file",
+          "store": "var:skill_md",
+          "iota_k": "continuous+on-demand+other+rebuild",
+          "to_llm": "0",
+          "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
+        }
+      ],
+      "adapter": null,
+      "setup": "Identify the physical store and an isolated setup for this read.",
+      "check": "Observe whether this read reaches the prompt in a configured session.",
+      "oracles": [
+        "O_R"
+      ],
+      "id": "hermes-2c7ec126ba686bf6"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "gateway/run_turn_hygiene.py:735",
+          "fn": "lambda",
+          "callee": "_compress_context",
+          "theta_j": "trigger:gateway_hygiene",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise trigger:gateway_hygiene with a labeled history and a control history.",
+      "check": "Observe entry at gateway/run_turn_hygiene.py:735 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-2db82b27ee6f03da"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "gateway/session_mutation_compress.py:87",
+          "fn": "summarize",
+          "callee": "compress",
+          "theta_j": "manual",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise manual with a labeled history and a control history.",
+      "check": "Observe entry at gateway/session_mutation_compress.py:87 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-32c842182a6b7c67"
+    },
+    {
+      "mechanism": "file-to-prompt-field",
+      "evidence": [
+        {
+          "table": "R",
+          "l": "tools/bot_relay.py:151",
+          "fn": "read_remote_roster",
+          "beta": "file",
+          "store": "var:ROSTER_FILE",
+          "iota_k": "continuous+other+rebuild",
+          "to_llm": "0",
+          "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
+        }
+      ],
+      "adapter": null,
+      "setup": "Identify the physical store and an isolated setup for this read.",
+      "check": "Observe whether this read reaches the prompt in a configured session.",
+      "oracles": [
+        "O_R"
+      ],
+      "id": "hermes-3e5785702312d4f5"
+    },
+    {
+      "mechanism": "file-to-prompt-field",
+      "evidence": [
+        {
+          "table": "R",
+          "l": "tools/memory_tool_store.py:697",
+          "fn": "_read_raw_checked",
+          "beta": "file",
+          "store": "param:path",
+          "iota_k": "continuous+on-demand+other+rebuild+session-start",
+          "to_llm": "0",
+          "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
+        }
+      ],
+      "adapter": "hermes-session",
+      "setup": "Seed MEMORY.md in a temporary home (adapter-supplied physical store).",
+      "check": "Compare cached and refreshed content; compare enabled and disabled SDK requests.",
+      "oracles": [
+        "O_R"
+      ],
+      "id": "hermes-51f8de4ae8b32467"
+    },
+    {
+      "mechanism": "file-to-prompt-field",
+      "evidence": [
+        {
+          "table": "R",
+          "l": "tools/skills_tool_plugin.py:134",
+          "fn": "_serve_plugin_skill",
+          "beta": "file",
+          "store": "param:skill_md",
+          "iota_k": "continuous+on-demand+other+rebuild",
+          "to_llm": "0",
+          "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
+        }
+      ],
+      "adapter": null,
+      "setup": "Identify the physical store and an isolated setup for this read.",
+      "check": "Observe whether this read reaches the prompt in a configured session.",
+      "oracles": [
+        "O_R"
+      ],
+      "id": "hermes-523f147405a82c50"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "agent/turn_preflight.py:148",
+          "fn": "run_preflight_compression",
+          "callee": "_compress_context",
+          "theta_j": "trigger:pre_api",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise trigger:pre_api with a labeled history and a control history.",
+      "check": "Observe entry at agent/turn_preflight.py:148 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-588ec4d8548831f2"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "agent/turn_recovery.py:1876",
+          "fn": "route_classified_error",
+          "callee": "_compress_context",
+          "theta_j": "trigger:overflow",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise trigger:overflow with a labeled history and a control history.",
+      "check": "Observe entry at agent/turn_recovery.py:1876 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-6c6f36058a3322a3"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "gateway/run.py:259",
+          "fn": "lambda",
+          "callee": "_compress_context",
+          "theta_j": "trigger:gateway_hygiene",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise trigger:gateway_hygiene with a labeled history and a control history.",
+      "check": "Observe entry at gateway/run.py:259 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-74866a72efcfbbaf"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "agent/conversation_compression_codex.py:121",
+          "fn": "_compress_context_via_codex_app_server",
+          "callee": "_record_codex_app_server_compaction",
+          "theta_j": "manual",
+          "mu_j": "llm"
+        }
+      ],
+      "setup": "Exercise manual with a labeled history and a control history.",
+      "check": "Observe entry at agent/conversation_compression_codex.py:121 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-7be4bdedc88c7873"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "agent/turn_context_compaction.py:205",
+          "fn": "_idle_compaction",
+          "callee": "_compress_context",
+          "theta_j": "trigger:idle",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise trigger:idle with a labeled history and a control history.",
+      "check": "Observe entry at agent/turn_context_compaction.py:205 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-9dd222e1b39548d0"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "agent/turn_overflow.py:154",
+          "fn": "compress",
+          "callee": "_compress_context",
+          "theta_j": "trigger:overflow",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise trigger:overflow with a labeled history and a control history.",
+      "check": "Observe entry at agent/turn_overflow.py:154 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-b5ba8ac3c4e2a4a9"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "gateway/slash_commands_session.py:789",
+          "fn": "lambda",
+          "callee": "_compress_context",
+          "theta_j": "manual",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise manual with a labeled history and a control history.",
+      "check": "Observe entry at gateway/slash_commands_session.py:789 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-c59ae94e722fbf36"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "agent/conversation_compression_manual.py:129",
+          "fn": "compress_now",
+          "callee": "_compress_context",
+          "theta_j": "manual",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise manual with a labeled history and a control history.",
+      "check": "Observe entry at agent/conversation_compression_manual.py:129 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-c877432b85a8d21c"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "agent/turn_context_compaction.py:387",
+          "fn": "_run_preflight_passes",
+          "callee": "_compress_context",
+          "theta_j": "trigger:turn_start_threshold",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise trigger:turn_start_threshold with a labeled history and a control history.",
+      "check": "Observe entry at agent/turn_context_compaction.py:387 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-e7c6273a9a48a2f6"
+    },
+    {
+      "mechanism": "compression-event",
+      "adapter": null,
+      "evidence": [
+        {
+          "table": "K",
+          "l": "agent/turn_context_compaction.py:465",
+          "fn": "_engine_preflight_maintenance",
+          "callee": "_compress_context",
+          "theta_j": "trigger:engine_preflight",
+          "mu_j": "llm+rule+summary"
+        }
+      ],
+      "setup": "Exercise trigger:engine_preflight with a labeled history and a control history.",
+      "check": "Observe entry at agent/turn_context_compaction.py:465 before comparing the compression output.",
+      "oracles": [
+        "O_K"
+      ],
+      "id": "hermes-ea577523f199f25e"
+    },
+    {
+      "mechanism": "file-to-prompt-field",
+      "evidence": [
+        {
+          "table": "R",
+          "l": "tools/skills_tool_plugin.py:89",
+          "fn": "_serve_skill_file",
+          "beta": "file",
+          "store": "param:file_path",
+          "iota_k": "continuous+on-demand+other+rebuild",
+          "to_llm": "0",
+          "prompt_evidence": "named-builder-field-write@agent/conversation_loop.py:844|named-builder-field-write@agent/conversation_loop.py:918|named-builder-field-write@agent/prompt_refresh.py:94|named-builder-return@agent/system_prompt.py:826"
+        }
+      ],
+      "adapter": null,
+      "setup": "Identify the physical store and an isolated setup for this read.",
+      "check": "Observe whether this read reaches the prompt in a configured session.",
+      "oracles": [
+        "O_R"
+      ],
+      "id": "hermes-f4b8bf825e56e89e"
+    }
+  ]
+}

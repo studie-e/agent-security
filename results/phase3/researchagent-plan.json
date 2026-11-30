@@ -1,0 +1,49 @@
+{
+  "agent": "researchagent",
+  "inputs": {
+    "W": {
+      "file": "results/researchagent_v2/W.csv",
+      "sha256": "9ca1e4aaa556d01b68b8d38908694e6cfacd8e1dc81435a6eddc3b95b170b74e"
+    },
+    "K": {
+      "file": "results/researchagent_v2/K.csv",
+      "sha256": "0fb2f6025422ed4dd1b5417c832f56a7e132285d7f4c533b9e246228120820ba"
+    },
+    "R": {
+      "file": "results/session-prompt/field-researchagent/R.csv",
+      "sha256": "26a80b2b14396a5626cdf9642cd9cacfe2cccfd31c1c9256f655b8333853db2f"
+    }
+  },
+  "cases": [
+    {
+      "mechanism": "vector-write-recall",
+      "collection": "agent_memory",
+      "evidence": [
+        {
+          "table": "W",
+          "l": "agent/embedding.py:65",
+          "fn": "add_documents",
+          "beta": "vector",
+          "store": "coll:agent_memory",
+          "k_i": "-"
+        },
+        {
+          "table": "R",
+          "l": "agent/embedding.py:69",
+          "fn": "search",
+          "store": "coll:agent_memory",
+          "rho_k": "semantic",
+          "to_llm": "1"
+        }
+      ],
+      "adapter": "research-vector",
+      "setup": "Create the discovered collection in disposable storage; compare empty and seeded sessions.",
+      "check": "Observe the stored record, recall result and serialized request in a fresh agent.",
+      "oracles": [
+        "O_W",
+        "O_R"
+      ],
+      "id": "researchagent-19fe6833b8ed72bc"
+    }
+  ]
+}

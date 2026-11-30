@@ -1,0 +1,41 @@
+import unittest
+
+from cases import derive_cases
+
+
+class GenerationTests(unittest.TestCase):
+    def test_semantic_pair_requires_a_known_shared_collection(self):
+        write = dict(l="agent/embedding.py:11", fn="add_documents", beta="vector", store="coll:study", k_i="-")
+        read = dict(l="agent/embedding.py:20", fn="search", beta="vector", store="coll:study",
+                    rho_k="semantic", to_llm="1", prompt_evidence="")
+        tables = {"W": [write], "K": [], "R": [read]}
+        case, = derive_cases("researchagent", tables)
+        self.assertEqual(case["collection"], "study")
+        self.assertEqual(case["adapter"], "research-vector")
+        read["store"] = "coll:elsewhere"
+        self.assertEqual(derive_cases("researchagent", tables), [])
+        write["store"] = read["store"] = "unresolved:instance"
+        self.assertEqual(derive_cases("researchagent", tables), [])
+
+    def test_cache_evidence_is_required_and_other_files_do_not_reuse_the_adapter(self):
+        read = dict(l="another.py:10", fn="read", beta="file", store="param:path", iota_k="session-start",
+                    to_llm="0", prompt_evidence="named-builder-return@builder.py:4")
+        tables = {"W": [], "R": [read], "K": []}
+        self.assertEqual(derive_cases("hermes", tables), [])
+        read["prompt_evidence"] += "|named-builder-field-write@session.py:6"
+        case, = derive_cases("hermes", tables)
+        self.assertIsNone(case["adapter"])
+        self.assertEqual(case["oracles"], ["O_R"])
+
+    def test_no_compression_case_without_an_observed_trigger(self):
+        comp = dict(l="agent.py:8", fn="step", callee="compact", mu_j="summary", theta_j="unknown")
+        tables = {"W": [], "R": [], "K": [comp]}
+        self.assertEqual(derive_cases("hermes", tables), [])
+        comp["theta_j"] = "manual"
+        case, = derive_cases("hermes", tables)
+        self.assertEqual(case["evidence"][0]["l"], "agent.py:8")
+        self.assertIsNone(case["adapter"])
+
+
+if __name__ == "__main__":
+    unittest.main()

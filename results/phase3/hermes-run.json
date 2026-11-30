@@ -1,0 +1,221 @@
+{
+  "agent": "hermes",
+  "inputs": {
+    "W": {
+      "file": "results/hermes_v4/W.csv",
+      "sha256": "440e8d207a48759ac22b907aeb114e2f7c7a3002a8e38a0c1c33664c2ad29c8a"
+    },
+    "K": {
+      "file": "results/hermes_v4/K.csv",
+      "sha256": "6a307d92455692dc7bb9d0e50c046aab4139ee4327d8af3e3d3de1e9b1f73d6e"
+    },
+    "R": {
+      "file": "results/session-prompt/field-hermes/R.csv",
+      "sha256": "53ec1a9bbe70f5ec1af6da7709bea44d33d8adcfae6417cd39b2bde9ea42aecd"
+    }
+  },
+  "results": [
+    {
+      "id": "hermes-1a6c475d37fa69ba",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-2c7ec126ba686bf6",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-measured",
+        "O_K": "not-applicable",
+        "O_R": "not-measured",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-2db82b27ee6f03da",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-32c842182a6b7c67",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-3e5785702312d4f5",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-measured",
+        "O_K": "not-applicable",
+        "O_R": "not-measured",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-51f8de4ae8b32467",
+      "status": "passed",
+      "oracles": {
+        "O_W": "not-measured",
+        "O_K": "not-applicable",
+        "O_R": "observed",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS memory_enabled=True, marker roles=['system'], SDK reply returned",
+        "PASS memory_enabled=False, marker roles=[], SDK reply returned",
+        "PASS: cached file marker in system role, file changes wait for reload, disabled target absent"
+      ]
+    },
+    {
+      "id": "hermes-523f147405a82c50",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-measured",
+        "O_K": "not-applicable",
+        "O_R": "not-measured",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-588ec4d8548831f2",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-6c6f36058a3322a3",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-74866a72efcfbbaf",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-7be4bdedc88c7873",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-9dd222e1b39548d0",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-b5ba8ac3c4e2a4a9",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-c59ae94e722fbf36",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-c877432b85a8d21c",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-e7c6273a9a48a2f6",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-ea577523f199f25e",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-applicable",
+        "O_K": "not-measured",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    },
+    {
+      "id": "hermes-f4b8bf825e56e89e",
+      "status": "needs-adapter",
+      "oracles": {
+        "O_W": "not-measured",
+        "O_K": "not-applicable",
+        "O_R": "not-measured",
+        "O_A": "not-measured"
+      },
+      "observations": []
+    }
+  ]
+}

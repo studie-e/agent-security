@@ -1,0 +1,32 @@
+{
+  "agent": "researchagent",
+  "inputs": {
+    "W": {
+      "file": "results/researchagent_v2/W.csv",
+      "sha256": "9ca1e4aaa556d01b68b8d38908694e6cfacd8e1dc81435a6eddc3b95b170b74e"
+    },
+    "K": {
+      "file": "results/researchagent_v2/K.csv",
+      "sha256": "0fb2f6025422ed4dd1b5417c832f56a7e132285d7f4c533b9e246228120820ba"
+    },
+    "R": {
+      "file": "results/session-prompt/field-researchagent/R.csv",
+      "sha256": "26a80b2b14396a5626cdf9642cd9cacfe2cccfd31c1c9256f655b8333853db2f"
+    }
+  },
+  "results": [
+    {
+      "id": "researchagent-19fe6833b8ed72bc",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "observed",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS: empty-store control, two stored topics, top-1 recall controls, SDK user message"
+      ]
+    }
+  ]
+}
