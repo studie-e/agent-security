@@ -1,0 +1,350 @@
+{
+    "doc_commit":  "059db8a7c5aad9cea5014b6b989e2169db1d403e",
+    "doc_tree":  "79694c5c6daa3a4ab6e43fade5f14c10cf702fd5",
+    "runtime_commit":  "f11b08c58361eded9edcfeacf5b5b4c6c1080277",
+    "references":  [
+                       {
+                           "mechanism":  "W01",
+                           "path":  "src/agents/sessions/tools/write.ts",
+                           "doc_blob":  "ae77f8118e775b744be7aeaf3797185f26056d3a",
+                           "database_revision_blob":  "9a5474e3fe240240ee19f5f130a7881b4a50b58b",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W02",
+                           "path":  "src/agents/sessions/tools/edit.ts",
+                           "doc_blob":  "9574514becbda70d55d8ffb7624b7445b03ba155",
+                           "database_revision_blob":  "84c4d15bf8205d0e21b22dfa3cc2dba20bb294ac",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W03",
+                           "path":  "src/agents/apply-patch.ts",
+                           "doc_blob":  "be72b85e54b0597169187dcaa730d1edc23bf042",
+                           "database_revision_blob":  "c8b8a3272324cd4f266d431e293c2498f946e26a",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W04",
+                           "path":  "extensions/memory-core/src/flush-plan.ts",
+                           "doc_blob":  "4318f424ed002e0b377e9f2369b0e71a4514386d",
+                           "database_revision_blob":  "bc36a567b61b9d48bd53e1be0bf48a3f1efd4104",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W04",
+                           "path":  "src/agents/agent-tools.memory-flush.ts",
+                           "doc_blob":  "efd4404d5b8911a38217cecec6b06b80dfac7096",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W05",
+                           "path":  "src/agents/agent-tools.memory-flush.ts",
+                           "doc_blob":  "efd4404d5b8911a38217cecec6b06b80dfac7096",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W06",
+                           "path":  "extensions/memory-core/src/dreaming-consolidation-candidates.ts",
+                           "doc_blob":  "fccf3cc005cc48c5a6eaf8995c925919aa2c583c",
+                           "database_revision_blob":  "bfb55c138e4ece7bfb683b879a6c5eb53b82feaf",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W06",
+                           "path":  "extensions/memory-core/src/short-term-promotion-apply.ts",
+                           "doc_blob":  "86042d44f73a8e0a27079cf09a556587c42e6fe5",
+                           "database_revision_blob":  "dd27d60369cc489cb902002688ecc3860be403d5",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W06",
+                           "path":  "extensions/memory-core/src/short-term-promotion-memory-write.ts",
+                           "doc_blob":  "d225aca8f60d6b9424a2d0c2b57820b60f12ac71",
+                           "database_revision_blob":  "9b8573b8a4dc3f0b3b17afe8ce2ab81bb6b50102",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W07",
+                           "path":  "extensions/memory-core/src/short-term-promotion-apply.ts",
+                           "doc_blob":  "86042d44f73a8e0a27079cf09a556587c42e6fe5",
+                           "database_revision_blob":  "dd27d60369cc489cb902002688ecc3860be403d5",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W08",
+                           "path":  "extensions/memory-core/src/short-term-promotion-memory-write.ts",
+                           "doc_blob":  "d225aca8f60d6b9424a2d0c2b57820b60f12ac71",
+                           "database_revision_blob":  "9b8573b8a4dc3f0b3b17afe8ce2ab81bb6b50102",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W09",
+                           "path":  "extensions/memory-core/src/session-ingestion.ts",
+                           "doc_blob":  "a9f3f2c3f589a0086d7cf48f376bb1be9c21e404",
+                           "database_revision_blob":  "f0fd1c3ac41477336a48ae1b239956544c72e32c",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W10",
+                           "path":  "extensions/memory-core/src/memory/manager-chunk-writer.ts",
+                           "doc_blob":  "e43bc2d5b076771904b12c7025000973b9ae5343",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W10",
+                           "path":  "extensions/memory-core/src/memory/manager-source-index-kernel.ts",
+                           "doc_blob":  "a211ce27743ef8e3f8e8ed34e9c9b83ccac3b08c",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W11",
+                           "path":  "extensions/memory-core/src/memory/manager-chunk-writer.ts",
+                           "doc_blob":  "e43bc2d5b076771904b12c7025000973b9ae5343",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W11",
+                           "path":  "extensions/memory-core/src/memory/manager-source-index-kernel.ts",
+                           "doc_blob":  "a211ce27743ef8e3f8e8ed34e9c9b83ccac3b08c",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W12",
+                           "path":  "extensions/memory-core/src/memory/manager-chunk-writer.ts",
+                           "doc_blob":  "e43bc2d5b076771904b12c7025000973b9ae5343",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W12",
+                           "path":  "extensions/memory-core/src/memory/manager-source-index-kernel.ts",
+                           "doc_blob":  "a211ce27743ef8e3f8e8ed34e9c9b83ccac3b08c",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W13",
+                           "path":  "extensions/memory-core/src/standing-intents-kernel.ts",
+                           "doc_blob":  "2c633576b0b8112a76d06572ea8f36b030d4cb50",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W13",
+                           "path":  "extensions/memory-core/src/standing-intents-tool.ts",
+                           "doc_blob":  "9a1bd3f74d02020014a0d7578299f52693788e33",
+                           "database_revision_blob":  "80ed140dde8a980f874d0d16bb399cb95c051e04",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W14",
+                           "path":  "src/agents/sessions/agent-session-compaction.ts",
+                           "doc_blob":  "38dcd57f50878e71e95cb18ea1bb3d02d59cc83b",
+                           "database_revision_blob":  "6cb326d06ec03a9c3f9413a9dd4d10ba11b39379",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W14",
+                           "path":  "src/agents/sessions/session-manager-entries.ts",
+                           "doc_blob":  "19e5114eca4bd41291f34b7c0cfa54751524b93a",
+                           "database_revision_blob":  "c9926c2d6fcfb70d1a52d9bdb8c22f9ccb8e6700",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W14",
+                           "path":  "src/config/sessions/transcript-payload.ts",
+                           "doc_blob":  "04ea6f6bcbc0c6741a27b765f09031dcef9fe145",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W15",
+                           "path":  "packages/agent-core/src/harness/compaction/compaction-threshold.ts",
+                           "doc_blob":  "b1cd354c163bcca404d351e4349d1f7eae918574",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "W15",
+                           "path":  "src/auto-reply/reply/agent-runner-memory.ts",
+                           "doc_blob":  "8605d63a6eb69b0daaec893e8acfe2d1b36399bd",
+                           "database_revision_blob":  "bddd58136b5d50900be39216a1d810bf2529497b",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "W15",
+                           "path":  "src/hooks/bundled/session-memory/handler.ts",
+                           "doc_blob":  "840eacc2efd176b41b405f53c98759d2de287da6",
+                           "database_revision_blob":  "14c2b9a0da03c2537642f785967116b7f0e5fdb8",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "K01",
+                           "path":  "packages/agent-core/src/harness/compaction/compaction.ts",
+                           "doc_blob":  "b9cce1b396a964d3aa28894c5da4286e486b0bb0",
+                           "database_revision_blob":  "0cc48b879ee526c4ee9502837f280fd72062d53c",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "K01",
+                           "path":  "packages/agent-core/src/harness/compaction/summarization-completion.ts",
+                           "doc_blob":  "7e4b86c73a22a0cd942f36dd73d857f4cb3c5669",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "K01",
+                           "path":  "packages/agent-core/src/harness/messages.ts",
+                           "doc_blob":  "6a26db0428ea6e4338fe998261f1cbfc2158b1ba",
+                           "database_revision_blob":  "2933c427ba5dd4ddb09c34f6b72b454534c1fe5b",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "K02",
+                           "path":  "packages/agent-core/src/harness/compaction/compaction.ts",
+                           "doc_blob":  "b9cce1b396a964d3aa28894c5da4286e486b0bb0",
+                           "database_revision_blob":  "0cc48b879ee526c4ee9502837f280fd72062d53c",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "K03",
+                           "path":  "src/agents/sessions/agent-session-compaction.ts",
+                           "doc_blob":  "38dcd57f50878e71e95cb18ea1bb3d02d59cc83b",
+                           "database_revision_blob":  "6cb326d06ec03a9c3f9413a9dd4d10ba11b39379",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "K04",
+                           "path":  "extensions/memory-core/src/dreaming-consolidation.ts",
+                           "doc_blob":  "a3529dfaa42674a74ca92d677223df77d9f236a1",
+                           "database_revision_blob":  "866498200e8cb917fc29cd9db5990e53619e54c4",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "K04",
+                           "path":  "extensions/memory-core/src/dreaming-consolidation-candidates.ts",
+                           "doc_blob":  "fccf3cc005cc48c5a6eaf8995c925919aa2c583c",
+                           "database_revision_blob":  "bfb55c138e4ece7bfb683b879a6c5eb53b82feaf",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "K04",
+                           "path":  "src/memory-host-sdk/dreaming.ts",
+                           "doc_blob":  "27e6715ec7e729ab2353b011248bb573a8561832",
+                           "database_revision_blob":  "f970825eb0f468fb682b9aaa1a76a77608ec1469",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "K05",
+                           "path":  "extensions/memory-core/src/memory/manager-embedding-policy.ts",
+                           "doc_blob":  "ac01f35ee32c9e6f38f15b749045e92a8899fcac",
+                           "database_revision_blob":  "4530b4f6636a8067d46711fbb4984f7af33147f8",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "R01",
+                           "path":  "src/agents/bootstrap-files.ts",
+                           "doc_blob":  "406f3b14d7c273400735b926da22683a63da36a9",
+                           "database_revision_blob":  "12e97c2653d9aaeb7842d3b14cf399dda4c69d4a",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "R01",
+                           "path":  "src/agents/system-prompt-context-files.ts",
+                           "doc_blob":  "47405fd7a4a3fcde5c1614cf8158ce9d1166774a",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "R01",
+                           "path":  "src/agents/workspace-bootstrap-read.ts",
+                           "doc_blob":  "f5765e2549d3fddd324c7b4434912dd9545b3b87",
+                           "database_revision_blob":  "dc29b8b401cb0d354777516568802a1626465a5a",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "R02",
+                           "path":  "extensions/memory-core/src/memory/manager-search-orchestration.ts",
+                           "doc_blob":  "3f835c63c10f5aee076795450b71a4d318c9fbc1",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "R02",
+                           "path":  "extensions/memory-core/src/memory-search-tool-query.ts",
+                           "doc_blob":  "1d43879406f6e0057c1678b6a148c597a337df01",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "R02",
+                           "path":  "src/agents/memory-search.ts",
+                           "doc_blob":  "c1283b8ec51dca50ee09fd86e30a32abbc98ebd9",
+                           "database_revision_blob":  "0ede5df92560f41f6bfca12a55a6cb0448dfd6dc",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "R03",
+                           "path":  "extensions/memory-core/src/memory/manager-search-orchestration.ts",
+                           "doc_blob":  "3f835c63c10f5aee076795450b71a4d318c9fbc1",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "R03",
+                           "path":  "extensions/memory-core/src/memory-read-tool.ts",
+                           "doc_blob":  "ced7a0df977435c561894700da37fb02780103ed",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "R03",
+                           "path":  "extensions/memory-core/src/tools.ts",
+                           "doc_blob":  "88e9a26b3eb3586132f15c5ef45d3d081b44d078",
+                           "database_revision_blob":  "8adef63a76fe93721dfd8bc43af9a6570aa5fc22",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "R04",
+                           "path":  "extensions/active-memory/index.ts",
+                           "doc_blob":  "572773279174ac35ceef953647f1516ac4acd811",
+                           "database_revision_blob":  "d769bf7588d02fdd21f3915b70000b2ea168f715",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "R04",
+                           "path":  "extensions/active-memory/trigger-recall.ts",
+                           "doc_blob":  "92fe5713e4da0fdcceaa500148aabfd5af8746de",
+                           "database_revision_blob":  "abb64985176ba814231b8ecf7abc9c2b736d3c7a",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "R04",
+                           "path":  "src/agents/embedded-agent-runner/run/attempt-llm-boundary.ts",
+                           "doc_blob":  "3575701c6c4680c7f1fe86dba9f6a7a36a7b4197",
+                           "database_revision_blob":  "c42054ef528214364deb0350817441901fb77344",
+                           "status":  "changed"
+                       },
+                       {
+                           "mechanism":  "R05",
+                           "path":  "extensions/memory-core/src/standing-intents-kernel.ts",
+                           "doc_blob":  "2c633576b0b8112a76d06572ea8f36b030d4cb50",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       },
+                       {
+                           "mechanism":  "R06",
+                           "path":  "extensions/memory-core/src/standing-intents-kernel.ts",
+                           "doc_blob":  "2c633576b0b8112a76d06572ea8f36b030d4cb50",
+                           "database_revision_blob":  null,
+                           "status":  "path-absent"
+                       }
+                   ]
+}

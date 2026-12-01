@@ -1,0 +1,4 @@
+"l","fn","operation","table_name"
+"extensions/memory-core/src/memory/manager-chunk-writer.ts:76","writeMemoryChunks","insertInto","memory_index_chunks"
+"extensions/memory-core/src/memory/manager-chunk-writer.ts:105","writeMemoryChunks","insertInto","memory_index_chunk_recall_metadata"
+"extensions/memory-core/src/memory/manager-chunk-writer.ts:125","writeMemoryChunks","insertInto","memory_index_chunk_provenance"

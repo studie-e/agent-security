@@ -11,6 +11,7 @@ from cases import INPUTS, RESULTS, ROOT, generate
 
 OUT = RESULTS / "phase3"
 WHY = {
+    "PreparedTableSites": "Câu prepare có bảng hoặc biến ở mệnh đề SQL. Chưa ghép được một cặp có adapter kiểm tra bằng cùng ID.",
     "W": "Điểm ghi độc lập. Chưa ghép được kho, thao tác và điểm vào mà fixture hỗ trợ.",
     "R": "Chưa đủ bằng chứng về đường đọc tới SDK hoặc chưa có adapter cho nguồn đọc này.",
     "K": "Điểm gọi có thể nén. Trigger hiện tại chưa đủ để chọn nhánh và xây dựng đối chứng.",
@@ -59,6 +60,9 @@ def skipped(table, row):
 def reason(case):
     kind = case["mechanism"]
     e = case["evidence"][0]
+    if kind == "sqlite-chunk-index":
+        return ("Ghép câu INSERT của writeChunks (" + e["table_key"] + ") với SELECT trong searchChunksByEmbedding. "
+                "Đo trên một DB mở lại, so ID của hai chunk và kiểm " + case["mode"] + ".")
     if kind == "file-mutation":
         return "W cùng kho với WritePaths qua cạnh CodeQL. Điểm vào và thao tác thử " + case["mode"] + " được xác định trong adapter."
     if kind == "compression-event":

@@ -1,0 +1,14 @@
+﻿[
+    {
+        "step":  "PreparedTableSites",
+        "seconds":  146.88,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "PreparedTableSites-decode",
+        "seconds":  1.52,
+        "timed_out":  false,
+        "exit_code":  0
+    }
+]

@@ -1,0 +1,17 @@
+﻿{
+    "failed_queries":  [
+
+                       ],
+    "finished_utc":  "2026-11-30T20:00:48.1946055Z",
+    "evaluator_launcher_pid":  33192,
+    "state":  "complete",
+    "queries":  [
+                    "BuilderTableSites"
+                ],
+    "database":  "C:\\Users\\OS\\AppData\\Local\\Temp\\agent-security-doc-writer-db-8cfc65e4516d44b09b120843b9ae1330",
+    "language":  "javascript",
+    "started_utc":  "2026-11-30T19:59:41.0880387Z",
+    "current_query":  "aggregate",
+    "runner_pid":  46068,
+    "query_timeout_seconds":  1200
+}

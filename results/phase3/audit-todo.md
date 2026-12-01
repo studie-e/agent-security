@@ -7,3 +7,11 @@
 - [x] Sửa các khoảng trống có bằng chứng, bổ sung hồi quy, sinh và chạy lại các ca chịu ảnh hưởng.
 - [x] So sánh trước/sau, kiểm tra tính khớp ID, hash và mẫu số.
 - [x] Hoàn thiện báo cáo, kiểm tra tài liệu và công bố kết quả đã xác minh.
+
+## Vòng OpenClaw về chỉ mục SQLite
+
+- [x] Đối chiếu đủ 49 cặp cơ chế–đường dẫn bằng Git blob của hai revision.
+- [x] Chạy truy vấn builder trên writer đúng commit DOCX và truy vấn prepare trên database OpenClaw hiện có.
+- [x] Kiểm ba cơ chế ghi index và truy hồi trên cùng ID sau khi mở lại SQLite.
+- [x] Chạy đủ tám ca OpenClaw, hồi quy bộ sinh và tái tạo phụ lục.
+- [x] Ghi nguyên nhân, giới hạn và sáu bước tiếp theo kèm tiêu chí nghiệm thu trong [mục 8 của báo cáo](architecture-report.md).

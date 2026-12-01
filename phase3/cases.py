@@ -50,6 +50,7 @@ def generate(agent):
         paths["Omega"] = RESULTS / full / "Omega.csv"
     if agent == "openclaw":
         paths["FileWriteOperands"] = RESULTS / "openclaw-write-operands/FileWriteOperands.csv"
+        paths["PreparedTableSites"] = RESULTS / "openclaw-prepared-final/PreparedTableSites.csv"
     tables = {key: load_table(path) for key, path in paths.items()}
     paths["A"] = RESULTS / full / "A.json"
     architecture = json.loads(paths["A"].read_text(encoding="utf-8-sig"))
@@ -130,6 +131,7 @@ def derive_cases(agent, tables):
                           "check": "Explicitly call cleanup and compare retained and removed files on two calls.",
                           "oracles": ["O_W"]})
     if agent == "openclaw":
+        cases.extend(openclaw_index_cases(tables.get("PreparedTableSites", [])))
         modes = {("writeDailyDreamingPhaseBlock", "inlinePath"): "inline",
                  ("writeDailyDreamingPhaseBlock", "reportPath"): "separate",
                  ("writeDeepDreamingReport", "reportPath"): "deep"}
@@ -220,6 +222,33 @@ def derive_cases(agent, tables):
     return cases
 
 
+def openclaw_index_cases(rows):
+    directory = "extensions/memory-core/src/memory/"
+    def matching(module, fn, verb, clause, key):
+        return [evidence("PreparedTableSites", r, "verb", "clause", "table_key") for r in rows
+                if r["l"].rpartition(":")[0] == directory + module and
+                (r["fn"], r["verb"], r["clause"], r["table_key"]) == (fn, verb, clause, key)]
+
+    chunk_read = matching("manager-search.ts", "searchChunksByEmbedding", "select", "from", "literal:memory_index_chunks")
+    prov_read = matching("manager-search.ts", "readChunkProvenance", "select", "from",
+                         "literal:memory_index_chunk_provenance")
+    if len(chunk_read) != 1:
+        return []
+    result = []
+    for mode, key in (("chunk", "literal:memory_index_chunks"),
+                      ("metadata", "variable:MEMORY_INDEX_CHUNK_RECALL_METADATA_TABLE"),
+                      ("provenance", "variable:MEMORY_INDEX_CHUNK_PROVENANCE_TABLE")):
+        writes = matching("manager-embedding-ops.ts", "writeChunks", "insert", "into", key)
+        if len(writes) != 1 or (mode == "provenance" and len(prov_read) != 1):
+            continue
+        result.append({"mechanism": "sqlite-chunk-index", "mode": mode, "adapter": "openclaw-index",
+                       "evidence": writes + chunk_read + (prov_read if mode == "provenance" else []),
+                       "setup": "Publish two chunks with distinct fixed vectors and reindex one path in a temporary SQLite database.",
+                       "check": "Reopen read-only, inspect the selected table by chunk ID and compare the top result of two vector queries.",
+                       "oracles": ["O_W"]})
+    return result
+
+
 def research_revision(checkout):
     manifest = json.loads((RESULTS / "researchagent_v2/source-hashes.json").read_text(encoding="utf-8-sig"))
     for item in manifest:
@@ -264,6 +293,9 @@ def run(plan, checkout, snapshot, local_recall=False, jobs=1):
                     raise ValueError("Hermes requires --snapshot for source verification.")
                 row = case["evidence"][0]
                 commands = [(Path(__file__).with_name("hermes_routes.py"), checkout, snapshot, row["l"], row["fn"])]
+            elif case["adapter"] == "openclaw-index":
+                commands = [(Path(__file__).with_name("openclaw_index.mjs"), checkout, case["mode"],
+                             *(row["l"] for row in case["evidence"]))]
             elif case["adapter"] in {"openclaw-dreaming", "openclaw-tool"}:
                 script = "openclaw_tool.mjs" if case["adapter"] == "openclaw-tool" else "openclaw_dreaming.mjs"
                 commands = [(Path(__file__).with_name(script), checkout, case["evidence"][0]["l"], case["mode"])]

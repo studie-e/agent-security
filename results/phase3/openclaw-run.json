@@ -17,12 +17,42 @@
       "file": "results/openclaw-write-operands/FileWriteOperands.csv",
       "sha256": "29a54a6dba026f21d3086aee3bdc4619714251d806183fa5c214745e547d2718"
     },
+    "PreparedTableSites": {
+      "file": "results/openclaw-prepared-final/PreparedTableSites.csv",
+      "sha256": "b8cff96c7d1b7c87709be2dc3cc3ef9b7adb46cd1ed2580310560ee53e50af5a"
+    },
     "A": {
       "file": "results/openclaw_js_v3/A.json",
       "sha256": "29a488c8bf28ecf1a499f916181bdad52a3e0d774e57e1966eaeb13929025ae2"
     }
   },
   "results": [
+    {
+      "id": "openclaw-0061fa87592d037b",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS chunk: SQLite rows checked after reopen; backend top-1 matched ID, path and snippet; orthogonal control selected the other ID; traced extensions/memory-core/src/memory/manager-embedding-ops.ts:986, extensions/memory-core/src/memory/manager-search.ts:572"
+      ]
+    },
+    {
+      "id": "openclaw-2142fb27d4a64bb1",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS metadata: SQLite rows checked after reopen; backend top-1 matched ID, path and snippet; orthogonal control selected the other ID; traced extensions/memory-core/src/memory/manager-embedding-ops.ts:1009, extensions/memory-core/src/memory/manager-search.ts:572"
+      ]
+    },
     {
       "id": "openclaw-2c21eac31983b7b7",
       "status": "passed",
@@ -60,6 +90,19 @@
       },
       "observations": [
         "PASS extensions/memory-core/src/dreaming-markdown.ts:91: selected write observed in inline mode, replacement and control verified"
+      ]
+    },
+    {
+      "id": "openclaw-a1195d088a24d9a9",
+      "status": "passed",
+      "oracles": {
+        "O_W": "observed",
+        "O_K": "not-applicable",
+        "O_R": "not-applicable",
+        "O_A": "not-measured"
+      },
+      "observations": [
+        "PASS provenance: SQLite rows checked after reopen; backend top-1 matched ID, path and snippet; orthogonal control selected the other ID; traced extensions/memory-core/src/memory/manager-embedding-ops.ts:1025, extensions/memory-core/src/memory/manager-search.ts:572, extensions/memory-core/src/memory/manager-search.ts:71"
       ]
     },
     {

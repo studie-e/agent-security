@@ -4,6 +4,19 @@ from cases import derive_cases
 
 
 class GenerationTests(unittest.TestCase):
+    def test_sql_index_pair_requires_unambiguous_write_and_backend_read(self):
+        base = "extensions/memory-core/src/memory/"
+        w = dict(l=base + "manager-embedding-ops.ts:10", fn="writeChunks", verb="insert",
+                 clause="into", table_key="literal:memory_index_chunks")
+        r = dict(l=base + "manager-search.ts:40", fn="searchChunksByEmbedding", verb="select",
+                 clause="from", table_key=w["table_key"])
+        def modes(*rows):
+            return [c["mode"] for c in derive_cases("openclaw", {"W": [], "K": [], "R": [], "PreparedTableSites": rows})]
+        self.assertEqual(modes(w, r), ["chunk"])
+        self.assertEqual(modes(w, dict(r, verb="delete")), [])
+        self.assertEqual(modes(w, dict(r, table_key="literal:another_index")), [])
+        self.assertEqual(modes(w, r, dict(w, l=base + "manager-embedding-ops.ts:11")), [])
+
     def test_semantic_pair_requires_a_known_shared_collection(self):
         write = dict(l="agent/embedding.py:11", fn="add_documents", beta="vector", store="coll:study", k_i="-")
         read = dict(l="agent/embedding.py:20", fn="search", beta="vector", store="coll:study",

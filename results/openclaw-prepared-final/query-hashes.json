@@ -1,0 +1,66 @@
+﻿[
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\AgentCore.qll",
+        "Hash":  "511066800EB838D3DE50388DEA9C386C8E46ED0D9A3DD8A22758CAB33064EEC6"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\extraction.yml",
+        "Hash":  "B079534E25AA2355077097C1D3969686D7B29A8841C2777978218ABA1D78B0B9"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\FileWriteOperands.ql",
+        "Hash":  "A03244A3BA3F3C63C49DF358FB3F883995A2EDDC43E2481F6C91609E6388CBA7"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\Flows.qll",
+        "Hash":  "2342B05C23542DF1BF3EA1F40A06CF86CCE5C175DEC03FE5349CC05B60F3AC9D"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\K.ql",
+        "Hash":  "29DEA3B3A77EDB10CECE221E261AFA0D6972C4C4FD4C7091677AA8B862953B2A"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\Omega.ql",
+        "Hash":  "459938A202321CF356C31BCE1447E8D1D703912E22B58BA8F35A11D8CFFF94ED"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\Paths.qll",
+        "Hash":  "A6514A8079655B63378DFE7255566AC44CD07D6C02134F8D1219012A0A2A4947"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\PreparedTableSites.ql",
+        "Hash":  "7F958B1BB2A635B8F61C1FE92FA643A1D4314A135BB03F5B23BD0B527E9EC722"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\qlpack.yml",
+        "Hash":  "AAE62039FC5170FECD8DD244B65BE6F891BBC1100B2B2A29B3746B1066CE8B73"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\R.ql",
+        "Hash":  "9ACF1452AB5CCA69C1AA17D8C5C6DE0F667579C08607491949D7C98491844564"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\ReadPaths.ql",
+        "Hash":  "980CEE5DDA184189FA63CBCD97CBD44BF1253D7CA985F7FFDFF580E96850977C"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\StoreFlow.ql",
+        "Hash":  "9E64205DEF9F06284F8867827EE0C2E66B4CF56A135CEE28F42F584E19A77568"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\Structure.ql",
+        "Hash":  "00A10F9033074493D7F1BE135C5F6974B7747383B0D4EB11AD4ACB5FF49022DF"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\W.ql",
+        "Hash":  "AD0D64FA0924234CA4768AD7712ED21DA227247F3EE4361F1CD4352D2DEA3BC9"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\WritePaths.ql",
+        "Hash":  "EB00913509FE49CB15FDFD750E6CFCCA67F360D65C9AA4B4B23D0D5CE2A6512D"
+    },
+    {
+        "Path":  "D:\\hien\\Dai hoc\\security testing\\agent-security\\results\\openclaw-prepared-final\\query-pack\\WStruct.ql",
+        "Hash":  "370072FA4E9C64590C772EFC4ABA1A0ACFFA1C76AAD8EA241192D58B808D939B"
+    }
+]

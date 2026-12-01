@@ -1,0 +1,14 @@
+﻿[
+    {
+        "step":  "BuilderTableSites",
+        "seconds":  65.47,
+        "timed_out":  false,
+        "exit_code":  0
+    },
+    {
+        "step":  "BuilderTableSites-decode",
+        "seconds":  0.91,
+        "timed_out":  false,
+        "exit_code":  0
+    }
+]

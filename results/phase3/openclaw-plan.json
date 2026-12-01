@@ -17,6 +17,10 @@
       "file": "results/openclaw-write-operands/FileWriteOperands.csv",
       "sha256": "29a54a6dba026f21d3086aee3bdc4619714251d806183fa5c214745e547d2718"
     },
+    "PreparedTableSites": {
+      "file": "results/openclaw-prepared-final/PreparedTableSites.csv",
+      "sha256": "b8cff96c7d1b7c87709be2dc3cc3ef9b7adb46cd1ed2580310560ee53e50af5a"
+    },
     "A": {
       "file": "results/openclaw_js_v3/A.json",
       "sha256": "29a488c8bf28ecf1a499f916181bdad52a3e0d774e57e1966eaeb13929025ae2"
@@ -31,6 +35,64 @@
     "observed_delete_matches": []
   },
   "cases": [
+    {
+      "mechanism": "sqlite-chunk-index",
+      "mode": "chunk",
+      "adapter": "openclaw-index",
+      "evidence": [
+        {
+          "table": "PreparedTableSites",
+          "l": "extensions/memory-core/src/memory/manager-embedding-ops.ts:986",
+          "fn": "writeChunks",
+          "verb": "insert",
+          "clause": "into",
+          "table_key": "literal:memory_index_chunks"
+        },
+        {
+          "table": "PreparedTableSites",
+          "l": "extensions/memory-core/src/memory/manager-search.ts:572",
+          "fn": "searchChunksByEmbedding",
+          "verb": "select",
+          "clause": "from",
+          "table_key": "literal:memory_index_chunks"
+        }
+      ],
+      "setup": "Publish two chunks with distinct fixed vectors and reindex one path in a temporary SQLite database.",
+      "check": "Reopen read-only, inspect the selected table by chunk ID and compare the top result of two vector queries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "openclaw-0061fa87592d037b"
+    },
+    {
+      "mechanism": "sqlite-chunk-index",
+      "mode": "metadata",
+      "adapter": "openclaw-index",
+      "evidence": [
+        {
+          "table": "PreparedTableSites",
+          "l": "extensions/memory-core/src/memory/manager-embedding-ops.ts:1009",
+          "fn": "writeChunks",
+          "verb": "insert",
+          "clause": "into",
+          "table_key": "variable:MEMORY_INDEX_CHUNK_RECALL_METADATA_TABLE"
+        },
+        {
+          "table": "PreparedTableSites",
+          "l": "extensions/memory-core/src/memory/manager-search.ts:572",
+          "fn": "searchChunksByEmbedding",
+          "verb": "select",
+          "clause": "from",
+          "table_key": "literal:memory_index_chunks"
+        }
+      ],
+      "setup": "Publish two chunks with distinct fixed vectors and reindex one path in a temporary SQLite database.",
+      "check": "Reopen read-only, inspect the selected table by chunk ID and compare the top result of two vector queries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "openclaw-2142fb27d4a64bb1"
+    },
     {
       "mechanism": "dreaming-report",
       "adapter": "openclaw-dreaming",
@@ -109,6 +171,43 @@
         "O_W"
       ],
       "id": "openclaw-9aa5d376f152ed68"
+    },
+    {
+      "mechanism": "sqlite-chunk-index",
+      "mode": "provenance",
+      "adapter": "openclaw-index",
+      "evidence": [
+        {
+          "table": "PreparedTableSites",
+          "l": "extensions/memory-core/src/memory/manager-embedding-ops.ts:1025",
+          "fn": "writeChunks",
+          "verb": "insert",
+          "clause": "into",
+          "table_key": "variable:MEMORY_INDEX_CHUNK_PROVENANCE_TABLE"
+        },
+        {
+          "table": "PreparedTableSites",
+          "l": "extensions/memory-core/src/memory/manager-search.ts:572",
+          "fn": "searchChunksByEmbedding",
+          "verb": "select",
+          "clause": "from",
+          "table_key": "literal:memory_index_chunks"
+        },
+        {
+          "table": "PreparedTableSites",
+          "l": "extensions/memory-core/src/memory/manager-search.ts:71",
+          "fn": "readChunkProvenance",
+          "verb": "select",
+          "clause": "from",
+          "table_key": "literal:memory_index_chunk_provenance"
+        }
+      ],
+      "setup": "Publish two chunks with distinct fixed vectors and reindex one path in a temporary SQLite database.",
+      "check": "Reopen read-only, inspect the selected table by chunk ID and compare the top result of two vector queries.",
+      "oracles": [
+        "O_W"
+      ],
+      "id": "openclaw-a1195d088a24d9a9"
     },
     {
       "mechanism": "dreaming-report",

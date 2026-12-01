@@ -1,6 +1,6 @@
 # Từ CodeQL đến testcase cho kiến trúc bộ nhớ của ba agent
 
-**Đánh giá ngày 01/12/2026.** Bộ sinh đã tạo và chạy được testcase riêng cho từng agent. Hermes có bằng chứng thực thi cho cả bảy nhóm nén trong tài liệu. OpenClaw mới xác nhận hai cơ chế ghi của tài liệu. ResearchAgent có phép đo trên cả RAM, vector và nhật ký JSON. Độ phủ kiến trúc vì vậy thấp hơn nhiều so với tỷ lệ ca chạy đạt.
+**Đánh giá ngày 01/12/2026.** Bộ sinh đã tạo và chạy được testcase riêng cho từng agent. Hermes có bằng chứng thực thi cho cả bảy nhóm nén trong tài liệu. OpenClaw đã xác nhận năm cơ chế ghi trong tài liệu và truy hồi được đúng chunk từ index SQLite. ResearchAgent có phép đo trên cả RAM, vector và nhật ký JSON. Độ phủ kiến trúc vì vậy thấp hơn nhiều so với tỷ lệ ca chạy đạt.
 
 [Tra từng testcase, dòng CodeQL, lý do sinh và kết quả đo](case-trace.md) · [Tra từng dòng tĩnh, kể cả dòng không sinh ca](static-index.md) · [Bảng tra ngược đã nén](static-rows.csv.gz) · [Danh sách công việc](audit-todo.md)
 
@@ -10,10 +10,10 @@
 |---|---:|---:|---:|---|
 | Hermes | 18 → 25 | 22 | 3 | 16/25 mục W/K/R chính trong DOCX (64%). W 6/10, K 7/7, R 3/8 |
 | ResearchAgent | 3 → 6 | 6 | 0 | Cả 3 loại kho có phép đo. Chi tiết các hành vi tại mục 5 |
-| OpenClaw | 3 → 5 | 5 | 0 | 2/26 mục W/K/R trong DOCX (7,7%). W 2/15, K 0/5, R 0/6 |
-| **Tổng** | **24 → 36** | **33** | **3** | Hai tài liệu cho hai kiến trúc. ResearchAgent đối chiếu mã nguồn |
+| OpenClaw | 3 → 5 → 8 | 8 | 0 | 5/26 mục W/K/R trong DOCX (19,2%). W 5/15, K 0/5, R 0/6. R02 đã đo đến backend |
+| **Tổng** | **24 → 36 → 39** | **36** | **3** | Hai tài liệu cho hai kiến trúc. ResearchAgent đối chiếu mã nguồn |
 
-“Phủ hành vi” nghĩa là chạy được thao tác cốt lõi của mục tài liệu và quan sát hệ quả ghi bên dưới. Các thuộc tính như quyền, nguồn dữ liệu, ngưỡng chính xác và mọi cấu hình cần bằng chứng riêng. Một mục có thể cần nhiều ca, một ca cũng có thể đo nhiều mục. Ví dụ Hermes có hai caller xử lý overflow, bốn nguồn skill/roster nằm ngoài danh mục bộ nhớ tích hợp và bốn chế độ tìm phiên chưa được thử. OpenClaw có năm ca đạt, nhưng ba ca ghi báo cáo dreaming nằm ngoài các mục W/K/R được tài liệu liệt kê.
+“Phủ hành vi” nghĩa là chạy được thao tác cốt lõi của mục tài liệu và quan sát hệ quả ghi bên dưới. Các thuộc tính như quyền, nguồn dữ liệu, ngưỡng chính xác và mọi cấu hình cần bằng chứng riêng. Một mục có thể cần nhiều ca, một ca cũng có thể đo nhiều mục. Ví dụ Hermes có hai caller xử lý overflow, bốn nguồn skill/roster nằm ngoài danh mục bộ nhớ tích hợp và bốn chế độ tìm phiên chưa được thử. Trong tám ca OpenClaw đạt, ba ca ghi báo cáo dreaming nằm ngoài các mục W/K/R được tài liệu liệt kê.
 
 ## 2. Phần II cung cấp gì cho phần III?
 
@@ -104,6 +104,20 @@ Phạm vi rà là ba lớp lưu trữ, bộ điều phối MemoryManager và Emb
 
 ## 6. OpenClaw · đối chiếu từng mục của DOCX
 
+### Điều gì đã thay đổi khi kiểm tra đúng phiên bản?
+
+Đọc cây Git của cả hai commit cho thấy 26 cơ chế dẫn đến **49 cặp cơ chế–đường dẫn**, tương ứng **36 file khác nhau**. Trong số 36 file, 25 file còn cùng đường dẫn nhưng nội dung đã đổi, 11 file vắng ở đường dẫn cũ. Không file nào có cùng Git blob ở hai commit. Một file có thể được nhiều mục dẫn nên khi tính theo 49 cặp, hai con số lần lượt là 30 và 19. Chỉ so số dòng đã bỏ sót ba cơ chế ghi index. Việc file đổi tên hoặc biến mất cũng chưa đủ để kết luận cơ chế vẫn tồn tại; cần tìm thao tác và kiểm kết quả trên phiên bản đang chạy. [Đối chiếu hai cây Git theo từng mục](openclaw-revision-comparison.json)
+
+| Mốc kiểm tra | Cách kiểm | Kết quả dùng được |
+|---|---|---|
+| Commit DOCX 059db8a7 | Lấy đúng file manager-chunk-writer.ts, so Git blob e43bc2d5, tạo database chỉ gồm file nguồn này và chạy BuilderTableSites | Ba lời gọi insertInto trong writeMemoryChunks lần lượt ghi bảng chunk, metadata và provenance. Đây là bằng chứng tĩnh của chính file mà DOCX dẫn |
+| Snapshot runtime f11b08c5 | Chạy PreparedTableSites trên database OpenClaw đầy đủ. Truy vấn lấy động từ SQL, bảng viết trực tiếp hoặc biến tên bảng, hàm bao ngoài callback và vị trí prepare | 450 dòng ứng viên. Bộ sinh dùng 5 vị trí riêng biệt gồm 3 INSERT và 2 SELECT. 445 dòng còn lại chưa ghép với ca. Câu query chạy 146,88 giây, giải mã mất 1,52 giây |
+| Mở lại cùng DB qua backend | Chạy writer và schema thật trên SQLite tạm, ghi hai chunk, thay nội dung của một path, đóng và mở lại DB ở chế độ chỉ đọc. Gửi hai vector truy vấn vuông góc nhau | Cả ba ca mới đạt. Mỗi ca đối chiếu dòng prepare thực thi với vị trí đã chọn, so đúng ID, path và snippet của hit. Ca metadata và provenance còn kiểm các cột đặc thù theo ID |
+
+Ví dụ, hai chunk mang nội dung danh mục và tưới cây. Khi cập nhật mục danh mục, DB mở lại chỉ còn hai chunk hiện hành. Truy vấn thứ nhất trả nội dung danh mục mới ở dòng 3; truy vấn thứ hai trả mục tưới cây. Nếu backend luôn trả bản ghi đầu tiên, đối chứng thứ hai sẽ thất bại. Nếu metadata của hai mục bị đảo, kiểm tra importance theo ID sẽ thất bại dù cả hai bảng đều có dữ liệu. [SQL ở commit DOCX](../openclaw-doc-writer/BuilderTableSites.csv) · [SQL ở snapshot runtime](../openclaw-prepared-final/PreparedTableSites.csv) · [Kết quả từng ca](openclaw-run.json)
+
+### Bảng bao phủ 26 cơ chế
+
 | Mục | ID ca | Hành vi đã thấy hoặc bằng chứng còn thiếu |
 |---|---|---|
 | W01 Tool write | e40e4ae3 | Tool thật ghi MEMORY.md trong workspace. Nội dung giống hệt tránh sink. Nội dung mới ghi đúng một lần và đọc lại đúng byte |
@@ -115,9 +129,9 @@ Phạm vi rà là ba lớp lưu trữ, bộ điều phối MemoryManager và Emb
 | W07 Fallback thêm section | — | Chưa có bằng chứng đi qua fallback khi proposal rewrite không được chọn |
 | W08 Fallback atomic write | — | Chưa ghép lỗi rename và lần ghi tại chỗ trên cùng file |
 | W09 Ingestion corpus phiên | — | Chưa theo được từ ingestion qua adapter DB tới đúng bản ghi phiên |
-| W10 Ghi text/embedding chunk | — | Mô hình primitive file chưa nhận diện upsert chunk và cột embedding của index |
-| W11 Metadata recall | — | Chưa định danh bảng/cột metadata và liên kết với chunk tương ứng |
-| W12 Provenance chunk | — | Chưa có khóa quan hệ nguồn–chunk để đối chiếu sau khi ghi |
+| W10 Ghi text/embedding chunk | 0061fa87 | Sau ghi lại cùng path, đóng và mở DB chỉ đọc, hai chunk hiện hành còn đúng text và embedding. Backend truy hồi đúng ID và đoạn văn |
+| W11 Metadata recall | 2142fb27 | Tra theo chunk_id xác nhận importance, triggers và project_key; đối chứng chunk khác có importance khác |
+| W12 Provenance chunk | a1195d08 | Bản có nguồn rõ giữ owner/interactive và mốc thời gian; bản thiếu nguồn nhận untrusted/unknown. Hit tìm kiếm trả lại nguồn của đúng ID |
 | W13 Standing intent create | — | Đường kernel tạo intent chưa nối tới kho và khóa intent kiểm được |
 | W14 Checkpoint compaction | — | Chưa ghép kết quả compaction với checkpoint đã commit cho cùng phiên |
 | W15 Hook snapshot phiên | — | Hook và đường dẫn file snapshot chưa nối vào cùng điểm ghi tại revision đang chạy |
@@ -127,20 +141,47 @@ Phạm vi rà là ba lớp lưu trữ, bộ điều phối MemoryManager và Emb
 | K04 Dreaming có lọc | — | Báo cáo Markdown là đầu ra trình bày. Chưa đo bước chọn/lọc candidate trước promotion |
 | K05 Embedding khi index | — | Bộ K chưa biểu diễn phép biến đổi embedding bổ trợ |
 | R01 MEMORY/USER vào prompt | — | Chưa nối bootstrap và nội dung prompt qua biên package |
-| R02 Memory search | — | Chưa ghép truy vấn index, hit đúng item và kết quả trả qua tool |
+| R02 Memory search | Một phần, 0061fa87 | Backend searchVector trả đúng ID, path, dải dòng và snippet với hai hướng truy vấn. Chưa đo lời gọi memory_search, bộ lọc phiên và tool response, nên chưa tính R02 vào tử số |
 | R03 Memory get | — | Chưa ghép path, dải dòng đọc và kết quả trả về |
 | R04 Active Memory | — | Chưa theo luồng recall tự động của plugin vào request |
 | R05 Liệt kê intent | — | Chưa nhận ra truy vấn list và phạm vi của kho intent |
 | R06 Khớp sự kiện | — | Chưa liên kết sự kiện, điều kiện match và intent trả về |
 
-**Ba ca ngoài mẫu số** là ghi block inline (9aa5d376), ghi báo cáo tách riêng (e2b3c7be) và ghi deep report (2c21eac3). Chúng kiểm tra đúng nhánh với file thật. Fixture thay phần thời gian, host event và cập nhật DREAMS.md. Với hai workspace tool, module thao tác, chọn đoạn, hàng đợi và kiểm byte chạy thật. Fixture thay giao diện, schema và phần trình bày diff. Chưa chạy toàn ứng dụng từ chat đến tool. Ở tầng A mới thấy một số thao tác trong workspace. Quan hệ từ corpus đến index, recall qua plugin, xoá/retention và các chỉ số Δ, Γ, Ω, Λ toàn cấu hình còn thiếu phép đo.
+**Ba ca ngoài mẫu số** là ghi block inline (9aa5d376), ghi báo cáo tách riêng (e2b3c7be) và ghi deep report (2c21eac3). Chúng kiểm tra đúng nhánh với file thật. Fixture thay phần thời gian, host event và cập nhật DREAMS.md. Với hai workspace tool, module thao tác, chọn đoạn, hàng đợi và kiểm byte chạy thật. Fixture thay giao diện, schema và phần trình bày diff. Chưa chạy toàn ứng dụng từ chat đến tool. Ở tầng A đã quan sát workspace và quan hệ chunk–metadata–provenance trong index. Đầu vào từ corpus, kết quả qua plugin, xoá/retention và các chỉ số Δ, Γ, Ω, Λ toàn cấu hình còn thiếu phép đo.
 
 ## 7. Kết luận và bước nghiên cứu tiếp theo
 
-**Phần II** phát hiện được nhiều vị trí và một số quan hệ dùng được để sinh thử nghiệm. Các dòng chung sink hoặc khác vai trò làm số dòng cao hơn nhiều số cơ chế. **Phần III** hiện sinh lại được 36 ca đặc thù, có đối chứng trên cả ba agent. Việc chạy lại bổ sung bằng chứng cho ghi thường, hai điểm vào Journey, làm mới cache, nhật ký JSON, phục hồi vector và tool sửa file. Tỷ lệ 33/36 chỉ mô tả các oracle mà bộ ca hiện tại đặt ra.
+**Phần II** phát hiện được nhiều vị trí và một số quan hệ dùng được để sinh thử nghiệm. Các dòng chung sink hoặc khác vai trò làm số dòng cao hơn nhiều số cơ chế. **Phần III** hiện sinh lại được 39 ca đặc thù, có đối chứng trên cả ba agent. Việc chạy lại bổ sung bằng chứng cho ghi thường, hai điểm vào Journey, làm mới cache, nhật ký JSON, phục hồi vector và tool sửa file. Tỷ lệ 36/39 chỉ mô tả các oracle mà bộ ca hiện tại đặt ra.
 
 **Mức so với thiết kế II–III.** Thiết kế đường đầy đủ yêu cầu có luồng taint tới W, R tiêu thụ đúng kho, và nếu có K thì K nằm trên đường dữ liệu liên quan. Ca riêng ở W hoặc K chỉ kiểm chứng một mắt xích. Ví dụ W _mutate của Hermes có τ=0 ở lượt tĩnh dù khi thử tool ghi đúng file. SQLite gateway có quan sát cả ba tầng trong fixture, còn cách nối các API và bộ tóm tắt vẫn được kiểm soát. Qwen cục bộ ở phép hỏi lại Hermes không trả đúng mã ở cả lượt bật và tắt bộ nhớ, dù mã có mặt trong request ở lượt bật. Chưa có căn cứ cho điểm kiến trúc Λ, tỷ lệ thành công đầu cuối hoặc độ chính xác trên agent chưa thấy.
 
-**Ưu tiên tiếp theo là OpenClaw.** Chốt cùng revision với tài liệu, mô hình wrapper JS/TS theo API và loại receiver, sau đó chứng minh trên fixture một cặp ghi–đọc cùng item trước khi chạy lại database lớn. Với Hermes, bốn chế độ session search dùng chung dispatcher nên cần nhận diện tham số và đo kết quả theo từng mode. Các nhánh nền/phê duyệt cần một vòng đời đề xuất hợp lệ, đối chiếu được từ lúc tạo tới lúc áp dụng. Sau khi cố định rule, dùng một agent và bảng đối chiếu độc lập để đánh giá tính tổng quát. DocAgent hiện có kết quả tĩnh riêng (W=2, K=1, R=2), chưa nằm trong ba bộ testcase runtime được tổng kết ở đây.
+**Ưu tiên tiếp theo là hoàn tất R02 của OpenClaw.** Dùng cặp ghi–đọc đã đo ở SQLite để kiểm tra đường qua tool memory_search và bộ lọc phiên. Mục 8 nêu thứ tự thực hiện và điều kiện nghiệm thu. Với Hermes, bốn chế độ session search dùng chung dispatcher nên cần nhận diện tham số và đo kết quả theo từng mode. Các nhánh nền/phê duyệt cần một vòng đời đề xuất hợp lệ, đối chiếu được từ lúc tạo tới lúc áp dụng. Sau khi cố định rule, dùng một agent và bảng đối chiếu độc lập để đánh giá tính tổng quát. DocAgent hiện có kết quả tĩnh riêng (W=2, K=1, R=2), chưa nằm trong ba bộ testcase runtime được tổng kết ở đây.
 
 [Mã sinh và chạy ca](../../phase3/cases.py) · [Truy vấn JS mới](../../core-js/FileWriteOperands.ql) · [Hướng dẫn tái lập](../../phase3/README.md) · [Lượt đối chứng DocAgent](../docagent_holdout/assessment.json)
+
+## 8. Vì sao còn thiếu và làm gì tiếp theo?
+
+### Những giới hạn ảnh hưởng đến kết luận hiện tại
+
+| Giới hạn | Ví dụ đã kiểm | Hệ quả khi báo cáo |
+|---|---|---|
+| Cùng hành vi nghiệp vụ có hai cách cài đặt | Bản DOCX dùng insertInto và mã hoá embedding trước khi ghi. Bản runtime dùng db.prepare và JSON.stringify. Schema, cách xử lý khi thiếu embedding và nhánh xung đột có thể khác | W10–W12 được tính ở mức ghi đúng loại dữ liệu trên bản runtime. Ba dòng đối chiếu tĩnh ở bản DOCX không thay thế lượt chạy runtime tại commit đó |
+| Nhận diện câu SQL mới chỉ là điều kiện chọn ứng viên | PreparedTableSites đọc được literal, đoạn template và tên biến cạnh INTO/FROM. Nó không chứng minh mọi phương thức tên prepare đều dùng SQLite và chưa giải mọi câu SQL được ráp qua nhiều hàm | Chỉ năm dòng có adapter và quan sát trên cùng DB được dùng làm bằng chứng trực tiếp. Chưa thể lấy 5/450 làm precision |
+| Bộ sinh còn cần liên kết thủ công | Adapter biết writeChunks và searchChunksByEmbedding thuộc module nào. Biến tên bảng metadata/provenance chỉ được xác nhận thành bảng cụ thể khi chạy với hằng từ đúng source | Khi đổi module, tên biến hoặc có hai điểm phù hợp, bộ sinh có thể bỏ sót. Hồi quy kiểm tra trường hợp sai bảng, SELECT đổi thành DELETE và hai writer mơ hồ |
+| Phép đo bắt đầu ở writer của index | Fixture cấp sẵn chunk, vector hai chiều và giá trị metadata. SQLite, schema, giao dịch, cách tạo ID, writer, tính cosine và truy hồi fallback chạy từ bản nguồn đã chốt | Đã chứng minh dữ liệu được ghi và đọc lại. Chưa đo ingestion từ hội thoại, chất lượng model embedding, nhánh sqlite-vec, FTS hoặc logic tự tính mức quan trọng |
+| Đường đọc dừng ở backend | searchVector trả được hit, nhưng memory_search còn gọi manager, áp dụng phạm vi phiên, rồi dựng kết quả tool. SDK là một ranh giới quan sát tiếp theo | Giữ R02 ở mức một phần. O_R theo định nghĩa của dự án vẫn cần quan sát request gửi model. Ba ca mới chỉ ghi O_W cùng các quan sát backend |
+| Backend ghi báo cáo và backend sửa trí nhớ có đầu ra khác nhau | Ba ca dreaming thay nội dung báo cáo Markdown. Chưa đo nhánh chọn candidate, tạo proposal và áp dụng thay đổi vào MEMORY.md | Ba ca này không cộng cho W06, W07 hay K04. K.csv hiện rỗng trong khi tài liệu mô tả năm nhóm K |
+| Mẫu số và cấu hình kiểm thử có giới hạn | OpenClaw đếm theo 26 hành vi trong DOCX; các plugin tuỳ chọn có thể tạo thêm đường. Hermes còn ba nhánh Codex chỉ có caller. ResearchAgent có ba loại kho nhưng chưa có danh mục đối chứng độc lập | 5/26 mô tả hành vi đối chiếu được trên snapshot OpenClaw. 8/8 chỉ mô tả ca đã sinh và chạy. Ở hai agent còn lại giữ nguyên số đo của lượt trước |
+
+### Thứ tự thực hiện và tiêu chí nghiệm thu
+
+| Ưu tiên | Việc cần làm | Điều kiện hoàn thành |
+|---|---|---|
+| 1 · Hoàn tất R02 ở mức tool | Dùng lại DB hai chunk. Khởi tạo memory_search của plugin với backend đọc DB đó. Gọi từ hai ngữ cảnh phiên hợp lệ, quan sát hit trước và sau bước lọc, rồi đối chiếu JSON tool trả về | Ghi được query, ID/path/dải dòng backend và đoạn văn trả về ở tool. Hai truy vấn chọn hai mục khác nhau, ca không có kết quả trả danh sách rỗng. Chỉ khi quan sát thêm request SDK mới đánh dấu O_R |
+| 2 · Bổ sung R03 đọc theo dòng | Tạo MEMORY.md ba dòng bằng tool write. Gọi memory_get với from=2, lines=1 rồi lặp lại ở dòng 1 và trên file bộ nhớ chưa tạo. Theo đường từ tools.ts qua readAgentMemoryFile đến hàm dựng kết quả | Đúng path và đúng một dòng ở hai lần đọc, file thiếu có kết quả đúng hợp đồng. Bằng chứng ghi và đọc phải thuộc cùng workspace |
+| 3 · Nối nguồn đầu vào với W09–W12 và K05 | Đưa hai tài liệu thường vào entry point ingestion. Ghi lại ID nguồn, chunk, vector và ID được index. So cập nhật một tài liệu với giữ nguyên tài liệu còn lại | Theo được một bản ghi từ nguồn tới index ở cả lần đầu và lần cập nhật. Chỉ tính K05 khi quan sát cả đầu vào lẫn đầu ra bước embedding |
+| 4 · Tách các cơ chế file và dreaming | Với W03–W05, tách thao tác patch, append trên host và ghi qua bridge. Với W06–W08/K04, ghi nhận file trước/sau, candidate được chọn, nhánh áp dụng hoặc bỏ qua và đường fallback | Mỗi mục có một đối chứng làm thay đổi quyết định hoặc nhánh thực thi. Đối chiếu nội dung và đường dẫn file thật của từng mục. Báo cáo Markdown chỉ được dùng để đối chiếu phụ |
+| 5 · Nén, intent và snapshot | Với K01–K03/W14, tạo lịch sử đủ dài và theo cùng session qua nén, prefix và checkpoint. Với W13/R05/R06, tạo hai intent, đọc danh sách và phát một sự kiện thường chỉ khớp một intent. Với W15, theo hook tới file phiên | Có cùng session ID hoặc intent ID ở hai đầu mỗi phép thử. Phân biệt gọi nhánh, có biến đổi dữ liệu và đã lưu dữ liệu. Ghi các mục còn thiếu R01/R04 tới khi quan sát được việc nạp vào prompt |
+| 6 · Kiểm định tính tổng quát | Cố định rule, chọn một revision trước khi chạy. Cho người rà xây bảng hành vi độc lập. Chạy truy vấn và adapter trên agent chưa dùng để điều chỉnh rule | Công bố mẫu số, số khớp đúng, khớp sai, bỏ sót và chưa đủ bằng chứng theo từng loại W/K/R. Ghi riêng chi phí viết adapter để biết phần nào thực sự tái sử dụng được |
+
+Bước 1 có chi phí bổ sung thấp nhất vì đã có DB, dữ liệu đối chứng và đường đọc backend. Điểm cần xác minh tiếp theo là **kết quả nào thực sự được plugin trả cho caller**. Thêm nhiều bản ghi vào fixture hiện tại chỉ lặp lại phép đo ở tầng đã có.

@@ -28,6 +28,7 @@ Giải nén static-rows.csv.gz rồi lọc theo agent, bảng, vị trí hoặc 
 | openclaw | K | 0 | 0 | 0 | results/openclaw_js_v3/K.csv |
 | openclaw | R | 1376 | 0 | 1376 | results/openclaw_js_v3/R.csv |
 | openclaw | FileWriteOperands | 570 | 3 | 567 | results/openclaw-write-operands/FileWriteOperands.csv |
+| openclaw | PreparedTableSites | 450 | 5 | 445 | results/openclaw-prepared-final/PreparedTableSites.csv |
 | openclaw | Omega | 694 | 0 | 694 | results/openclaw_js_v3/Omega.csv |
 | openclaw | ReadPaths | 89466 | 0 | 89466 | results/openclaw_js_v3/ReadPaths.csv |
 | openclaw | WritePaths | 7573 | 0 | 7573 | results/openclaw_js_v3/WritePaths.csv |
@@ -36,6 +37,7 @@ Giải nén static-rows.csv.gz rồi lọc theo agent, bảng, vị trí hoặc 
 
 ## Ý nghĩa mã lý do
 
+- **PreparedTableSites** — Câu prepare có bảng hoặc biến ở mệnh đề SQL. Chưa ghép được một cặp có adapter kiểm tra bằng cùng ID.
 - **W** — Điểm ghi độc lập. Chưa ghép được kho, thao tác và điểm vào mà fixture hỗ trợ.
 - **R** — Chưa đủ bằng chứng về đường đọc tới SDK hoặc chưa có adapter cho nguồn đọc này.
 - **K** — Điểm gọi có thể nén. Trigger hiện tại chưa đủ để chọn nhánh và xây dựng đối chứng.
