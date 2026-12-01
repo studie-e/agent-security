@@ -6,6 +6,8 @@
 
 ## 1. Kết quả chính
 
+Một người dùng sửa một dòng trong bộ nhớ của agent. Có ba câu hỏi khác nhau: dòng mới đã được lưu xuống đĩa chưa, lần truy hồi sau có chọn đúng dòng ấy không, và nội dung nào thực sự được gửi tới mô hình? Trong dự án này, **phần II đọc mã nguồn để tìm nơi có thể quan sát từng việc; phần III đặt dữ liệu thử vào đúng nơi rồi đo**. Ví dụ Hermes ở mục 4 cho thấy vì sao hai bản sao của cùng một ghi chú trên đĩa và trong phiên có thể khác nhau. Ví dụ OpenClaw ở mục 6 theo một đoạn văn từ lúc ghi xuống SQLite tới lúc được chọn lại.
+
 | Agent | Ca trước → sau | Đạt phép đo | Chỉ tới nhánh gọi | Độ phủ hành vi đối chiếu |
 |---|---:|---:|---:|---|
 | Hermes | 18 → 25 | 22 | 3 | 16/25 mục W/K/R chính trong DOCX (64%). W 6/10, K 7/7, R 3/8 |
@@ -32,7 +34,44 @@
 
 **Nguồn và phiên bản.** DOCX Hermes dẫn revision 70c5359. Chưa xác nhận toàn bộ snapshot D:/hsub đồng nhất với revision đó. Adapter đối chiếu các nguồn liên quan. DOCX OpenClaw dẫn 059db8a7, còn checkout và database dùng f11b08c5. Do đó vị trí lệch hoặc vắng trong CSV được ghi là chưa thiết lập. ResearchAgent đối chiếu hash bản nguồn đã phân tích. A của lượt đầy đủ giữ số R cũ (Hermes 1.600, ResearchAgent 12), còn plan dùng R cập nhật (1.186 và 7). [DOCX Hermes](../../Hermes_WKRA.docx) · [DOCX OpenClaw](../../OpenClaw_WKRA.docx) · [Đối chiếu Hermes](../hermes_v4/assessment.json) · [Đối chiếu OpenClaw](../openclaw_js_v3/assessment.json) · [Manifest ResearchAgent](../researchagent_v2/source-hashes.json)
 
-## 3. Hai vòng sửa và kiểm tra lại
+### 2.1. Xây phần II từ mã nguồn như thế nào?
+
+Có hai loại database trong thí nghiệm. **Database CodeQL** chứa thông tin trích xuất từ mã nguồn, như hàm nào gọi hàm nào và giá trị nào đi vào một đối số. **Database SQLite của OpenClaw** chứa dữ liệu bộ nhớ do agent thực sự ghi khi chạy. Truy vấn một database giúp chọn nơi cần đặt phép đo; mở lại database kia giúp kiểm tra dữ liệu có tồn tại sau khi đóng kết nối.
+
+| Thành phần được xây dựng | Cách hoạt động trong mã | Hiểu qua một ví dụ |
+|---|---|---|
+| Bộ nhận diện thao tác | Bộ Python mô tả các thao tác đọc/ghi cơ sở, sau đó xét hàm bao quanh khi có thể nối dữ liệu qua tham số hoặc giá trị trả về. Mỗi vị trí có loại kho và khóa kho. Bộ JS/TS có mô hình API riêng | Thấy hàm tên “save” chưa đủ biết nó lưu gì. Nếu đối số đi tới lệnh ghi file, ta có căn cứ xem xét việc lưu file. Nếu đường dẫn chỉ là biến do bên gọi truyền vào, file cụ thể vẫn chưa biết |
+| Đường gọi | WritePaths ghi điểm vào, vị trí gọi, thao tác và loại cạnh gọi ở điểm vào. ReadPaths còn phân loại ngữ cảnh của lần đọc theo đường đi | Cùng một hàm đọc file có thể chạy khi mở phiên hoặc khi người dùng gọi tool. Muốn biết thời điểm, cần nhìn xem ai đã gọi nó và gọi ở đâu |
+| Luồng dữ liệu | Quy tắc theo giá trị từ nơi phát sinh, qua phép gán, đối số hoặc giá trị trả về, tới nơi sử dụng. R của Python tách bằng chứng tới đối số LLM khỏi bằng chứng tới hàm dựng prompt hoặc trường chứa prompt | Hai hàm cùng chạy trong một lượt vẫn có thể dùng hai đoạn văn khác nhau. Muốn kết luận ghi chú vào request, phải nối được nội dung đọc với dữ liệu chuẩn bị gửi |
+| Chạy và xuất kết quả | Trình chạy lưu bộ truy vấn và mã băm, chạy từng query trên database đã chọn, ghi kết quả nhị phân BQRS rồi giải mã thành CSV. Trạng thái chạy và thời gian nằm ở file riêng | Có thể mở đúng bảng R của một lượt, biết query đã chạy xong và kiểm tra vì sao bảng ấy khác lượt trước. Một query chưa chạy xong khác với một query chạy xong và trả về 0 dòng |
+
+[Quy tắc đọc/ghi Python](../../core/AgentCore.qll) · [Phân loại ngữ cảnh đọc](../../core/ReadContexts.qll) · [Truy vấn đường ghi](../../core/WritePaths.ql) · [Trình chạy và giải mã kết quả](../../run-checked.ps1)
+
+### 2.2. Cách đọc một dòng W, K, R và bản tổng hợp A
+
+| Ký hiệu | Dự án tính gì? | Nên hiểu kết quả thế nào? |
+|---|---|---|
+| **W** — ghi | Vị trí và hàm ghi, loại kho β, khóa kho store, cách cập nhật σ. Với Python, τ=1 khi phân tích nối được một nguồn thuộc nhóm đang xét tới dữ liệu ghi | Hai dòng có cùng β=file vẫn có thể ghi hai file khác nhau. Ngược lại, thêm và sửa một mục có thể đi qua cùng một dòng ghi file. Vì vậy cần thêm bằng chứng ở điểm gọi |
+| **K** — nén hoặc biến đổi | Tìm điểm gọi có khả năng nén, thu điều kiện kích hoạt θ và cách biến đổi μ. KStruct cho góc nhìn cấu trúc; K của Python xét thêm luồng vào bước nén để tính ν | Trong Hermes, “sau tool” và “khi tràn context” là hai lý do gọi bộ nén. Nhãn cho biết nên tạo tình huống nào. Muốn biết lịch sử mới ngắn hơn và còn nội dung gì phải đo đầu ra |
+| **R** — đọc | Ghi cách truy hồi ρ, ngữ cảnh ι và dấu hiệu dữ liệu tới LLM. Chẳng hạn, quy tắc Python có thể nhận ra lần gọi ở đầu phiên nếu nó nằm ngoài vòng lặp và luồng điều khiển phải đi qua nó trước lời gọi LLM trong vòng lặp | Đọc toàn bộ MEMORY.md lúc mở phiên khác với tìm một mục theo ý nghĩa câu hỏi. Trường to_llm=0 cho biết query chưa chứng minh được đường đến đối số LLM. Vai trò system, user hay tool cần được kiểm tra trên request |
+| **Ω** — xoá | Ghi vị trí thao tác xoá, loại kho và dấu hiệu có thể tới thao tác từ điểm vào | ResearchAgent có hai dòng mô tả khóa kho cho cùng một lệnh xoá file. Một ca dọn phiên cũ kiểm cả hai mô tả. Việc gọi được hàm dọn bằng tay vẫn để ngỏ câu hỏi agent có tự chạy nó theo lịch hay không |
+| **A** — tổng hợp | Bộ tổng hợp ghép cặp (β, store) của W với R có to_llm=1, bỏ khóa chưa định danh đủ rõ. Nếu có Ω trên cùng khóa, nó ghi nhận thêm ứng viên xoá. Các trường kiến trúc chưa suy được giữ null | Với collection agent_memory, có thể đặt câu hỏi cụ thể “xoá collection rồi mở lại thì ghi chú còn xuất hiện trong request không?”. Một tên biến chung kiểu path chưa đủ để hỏi cùng câu đó về hai file |
+
+Ví dụ một dòng R thật của ResearchAgent có vị trí **agent/embedding.py:69**, hàm **search**, khóa **coll:agent_memory**, chiến lược **semantic** và **to_llm=1**. Đọc bằng lời: kết quả tìm theo ý nghĩa câu hỏi trong collection này có đường tĩnh tới đầu vào mô hình. Dòng W ở **agent/embedding.py:65** cũng mang khóa ấy. Hai dòng cho phép sinh ca ghi–đọc; việc chạy ở mục 5 mới xác nhận ghi chú nào được chọn và nó xuất hiện ở role nào. [W](../../core/W.ql) · [K](../../core/K.ql) · [R](../../core/R.ql) · [Cách tổng hợp A](../../aggregate_safe.py) · [Hai dòng bằng chứng trong plan](researchagent-plan.json)
+
+### 2.3. Phần III biến phát hiện thành một phép thử ra sao?
+
+| Bước | Cách xây dựng | Giải thích dễ hiểu |
+|---|---|---|
+| 1. Chọn ứng viên | Bộ sinh đọc đúng các bảng của từng agent rồi kiểm điều kiện của từng loại ca. Ví dụ ca chỉ mục OpenClaw cần đúng hàm ghi, bảng đích và hàm đọc. Quy tắc bỏ qua cặp có nhiều điểm ghi phù hợp gây mơ hồ | Nếu có hai chỗ đều có vẻ đúng, bộ sinh cần thêm bằng chứng trước khi chọn chỗ để thử |
+| 2. Ghi kế hoạch | Mỗi ca lưu bằng chứng, thao tác chuẩn bị, điều cần kiểm, các oracle và adapter. ID hiện được tạo từ tên agent và 16 ký tự đầu của mã băm SHA-256 trên danh sách bằng chứng chính. Mã băm của từng file đầu vào được lưu riêng | ID giúp tra từ kết quả về đúng ca. Mã băm file giúp phát hiện bảng đã thay đổi. Nếu bằng chứng chính gồm số dòng và số dòng thay đổi, ID cũng có thể đổi |
+| 3. Chuẩn bị môi trường | **Fixture** là tập điều kiện ban đầu, ví dụ thư mục tạm, hai ghi chú phân biệt được và một phiên mới. **Adapter** là đoạn mã biết cách gọi chức năng của agent và quan sát kết quả ở đúng nơi | Cùng yêu cầu “mở lại và tìm ghi chú”, Hermes cần thư mục chứa MEMORY.md, ResearchAgent cần collection, còn OpenClaw cần chỉ mục SQLite. Dùng chung cách đặt câu hỏi vẫn cần ba cách thực hiện |
+| 4. Đặt đối chứng | Adapter thay đổi một điều kiện có ý nghĩa, ví dụ bật/tắt nguồn, đổi câu hỏi, mở phiên mới hoặc đổi hướng vector. Sau đó so cả trường hợp có dữ liệu lẫn trường hợp được dự đoán không chứa dữ liệu ấy | Một bộ tìm kiếm luôn trả mục đầu tiên vẫn có thể trả lời đúng một câu. Hỏi thêm câu thứ hai mà đáp án thuộc mục khác sẽ làm lộ sai lệch |
+| 5. Ghi kết quả | **Oracle** là điều kiện quyết định phép đo có đạt hay không. Runner sinh lại plan trước khi chạy, nhận các quan sát từ adapter và so với oracle mà ca yêu cầu. Phụ lục nối các quan sát với bằng chứng phần II | Thông báo API trả về “thành công” chỉ là bước trung gian. Với ca patch Hermes, điều kiện đạt còn yêu cầu đi qua đúng dòng ghi và mở lại thấy đúng toàn bộ danh sách |
+
+**Phần tự động** gồm đọc bảng, chọn ứng viên theo quy tắc, tạo plan, chạy ca, đối chiếu oracle và sinh phụ lục. **Phần người xây dựng cung cấp** gồm ý nghĩa của từng thao tác, cách khởi tạo agent, điểm gọi thật, dữ liệu đối chứng và điều kiện đạt. Vì vậy một agent mới có kết quả CodeQL vẫn cần đối chiếu kiến trúc trước khi tái sử dụng adapter. [Bộ sinh và runner](../../phase3/cases.py) · [Mã đối chiếu phụ lục](../../phase3/coverage_audit.py)
+
+## 3. Các vòng sửa và kiểm tra lại
 
 | Vòng | Phát hiện | Thay đổi và phép kiểm |
 |---|---|---|
@@ -42,7 +81,21 @@
 
 Ví dụ, W tại tools/memory_tool_store.py:400 chỉ cho thấy một vị trí ghi file. WritePaths tại hermes_cli/journey.py:316 cho biết lệnh sửa Journey gọi edit_node và tới sink này. Fixture tạo hai mục, sửa qua CLI, theo dõi sink, mở lại kho và so cả hai mục. Riêng batch, cạnh tĩnh chỉ tới dispatcher chung. Hai thao tác do adapter cung cấp rồi được xác minh bằng trạng thái file. Đây là phần tri thức kiến trúc hiện còn phải khai báo thủ công.
 
+Vòng tiếp theo tập trung vào index của OpenClaw. Việc đối chiếu hai revision chỉ ra rằng cùng thao tác ghi chunk được viết bằng hai kiểu API. Nhóm thử vì vậy bổ sung truy vấn riêng cho từng kiểu và giữ nguyên điều kiện xác minh khi chạy: tìm lại đúng bản ghi đã lưu. Mục 6 trình bày cả hai nguồn và phép kiểm.
+
 ## 4. Hermes · đối chiếu từng mục DOCX
+
+**Kho trên đĩa và bản đang dùng trong phiên.** Khi một mục được sửa, Hermes cần cập nhật đúng nội dung ở kho. Khi dựng prompt, agent có thể dùng bản đã nạp vào phiên. Vì hai việc này xảy ra ở hai thời điểm, báo cáo tách phép thử ghi (W 1.6) và phép thử làm mới prompt (R 3.2). Dưới đây là hai ca riêng trong bộ chạy.
+
+| Thao tác thực tế | Điều quan sát được | Vì sao cần bước này? |
+|---|---|---|
+| Ca patch tạo hai mục “Catalog guard entry” và “Catalog blue label”, rồi yêu cầu đổi riêng từ “blue” thành “green” qua memory tool | Trong thời gian gọi patch, bộ theo dõi thấy Python thực thi dòng 400 đã chọn từ W. Một MemoryStore mới đọc lại được đúng hai mục, mục thứ hai thành “Catalog green label” | Đọc lại bằng đối tượng mới kiểm được dữ liệu đã lưu. Giữ nguyên mục thứ nhất kiểm được lỗi sửa nhầm hoặc ghi mất hàng bên cạnh |
+| Ca cache nạp mã thử từ file rồi thay nội dung file bằng mã mới, trong khi phiên vẫn giữ bản đã nạp | Prompt dựng trước khi làm mới còn chứa mã cũ. Sau khi gọi invalidate_system_prompt và dựng lại, prompt chứa mã mới | Nếu người dùng vừa sửa file mà agent vẫn dùng nội dung cũ, phép thử xác định được ranh giới cần kiểm tra là lúc làm mới phiên |
+| Trong cùng ca bộ nhớ, phép đo SDK so sánh khi bật và tắt nguồn | Mã xuất hiện ở role system khi bật và biến mất khi tắt. Ở phép hỏi lại riêng bằng Qwen, mô hình không trả đúng mã trong cả hai lượt | Quan sát request trả lời câu hỏi “mô hình đã nhận dữ liệu nào?”. Quan sát câu trả lời mới trả lời được “mô hình đã dùng dữ liệu ấy ra sao?” |
+
+[Adapter ghi và mở lại kho](../../phase3/hermes_store.py) · [Phép đo cache](../session-prompt/check_session_payload.py) · [Kết quả Hermes](hermes-run.json)
+
+**Bộ thử nén tách “khi nào gọi” khỏi “sau đó dữ liệu thành gì”.** Chẳng hạn, ở K 2.3, adapter kích hoạt nhánh sau khi dùng tool rồi kiểm caller và nhãn trigger. Nó cho hai lịch sử đi qua cơ chế nén của Hermes: một có mã danh mục, một đối chứng không có mã. Hàm tạo câu tóm tắt được thay bằng hàm cục bộ có kết quả biết trước: nó chỉ giữ mã khi nhận được mã trong phần lịch sử chuyển tới nó. Sau khi nén, adapter yêu cầu số tin nhắn giảm, có tin nhắn được đánh dấu là bản tóm tắt, và mã xuất hiện đúng ở lượt có mã. Nhờ vậy có thể phát hiện cả trường hợp **đã gọi đúng bộ nén nhưng truyền sai đoạn lịch sử**. Chất lượng câu tóm tắt do mô hình thật sinh ra là một câu hỏi khác, chưa được đo ở đây. [Adapter các nhánh nén](../../phase3/hermes_compression.py)
 
 Các mã ngắn là tám ký tự đầu sau tiền tố agent. Phụ lục 1 chứa ID đầy đủ. Dấu “—” nghĩa là chưa có ca thực hiện đúng hành vi đó.
 
@@ -87,6 +140,10 @@ Các ca Hermes ngoài phép đếm chính cũng cho biết biên của kiến tr
 
 ## 5. ResearchAgent · đối chiếu bằng mã nguồn
 
+**Ba loại kho phục vụ ba câu hỏi khác nhau.** Lịch sử trong RAM giúp agent biết người dùng vừa nói gì ở phiên hiện tại. Collection vector giúp tìm lại một ghi chú theo ý nghĩa câu hỏi ở một instance mới. Nhật ký JSON lưu sự kiện đã xảy ra và có thể kiểm bằng cách mở file. Vì vậy phép đo RAM cần so hai phiên; phép đo vector cần hai chủ đề; phép đo nhật ký cần kiểm số lượng và thứ tự sự kiện.
+
+**Theo ca 19fe6833 từ đầu đến cuối.** Adapter bắt đầu bằng collection trống rồi hỏi về đài quan sát Mặt Trăng. Sau đó nó lưu hai ghi chú qua API bộ nhớ thật: một ghi chú về tưới cây, một ghi chú về đài quan sát kèm mã thử. Trên instance mới, câu hỏi về đài quan sát phải tìm được mã trong kết quả đầu tiên; câu hỏi về tưới cây phải cho kết quả đầu tiên không chứa mã đó. Cuối cùng adapter quan sát danh sách tin nhắn mà SDK chuẩn bị gửi. Mã xuất hiện ở role **user**. Bước cuối xác định chính xác cách agent đưa kết quả truy hồi vào hội thoại. [Adapter ResearchAgent](../../phase3/research_memory.py) · [Kết quả từng phép đo](researchagent-run.json)
+
 Phạm vi rà là ba lớp lưu trữ, bộ điều phối MemoryManager và EmbeddingLayer ở bản nguồn khớp manifest. Tỷ lệ 3/3 trả lời câu hỏi “đã chạm tới những kho nào?”. ResearchAgent đã tham gia quá trình xây rule và chưa có danh mục DOCX độc lập để ước lượng recall toàn hệ thống.
 
 | Kho hoặc chức năng | ID ca | Hành vi và giới hạn |
@@ -117,6 +174,16 @@ Phạm vi rà là ba lớp lưu trữ, bộ điều phối MemoryManager và Emb
 Ví dụ, hai chunk mang nội dung danh mục và tưới cây. Khi cập nhật mục danh mục, DB mở lại chỉ còn hai chunk hiện hành. Truy vấn thứ nhất trả nội dung danh mục mới ở dòng 3; truy vấn thứ hai trả mục tưới cây. Nếu backend luôn trả bản ghi đầu tiên, đối chứng thứ hai sẽ thất bại. Nếu metadata của hai mục bị đảo, kiểm tra importance theo ID sẽ thất bại dù cả hai bảng đều có dữ liệu. [SQL ở commit DOCX](../openclaw-doc-writer/BuilderTableSites.csv) · [SQL ở snapshot runtime](../openclaw-prepared-final/PreparedTableSites.csv) · [Kết quả từng ca](openclaw-run.json)
 
 ### Bảng bao phủ 26 cơ chế
+
+Để đọc ba ca index dưới đây, có thể theo dõi một câu duy nhất trong fixture: **“Lunar catalog record”**. Một **chunk** là đoạn văn được lập chỉ mục; ở đây đoạn văn mang đường dẫn memory/catalog.md và khoảng dòng 3–3. **Embedding** là dãy số dùng để so độ gần. Fixture gán đoạn danh mục vector [1, 0] và đoạn tưới cây [0, 1]. Hai hướng vuông góc giúp biết trước mục nào phải đứng đầu khi backend dùng phép so cosine. Điều này cho phép kiểm thuật toán truy hồi độc lập với chất lượng mô hình tạo vector.
+
+| Muốn biết gì về cùng đoạn văn? | Đọc ở đâu trong phép thử? | Kết quả kỳ vọng và ý nghĩa |
+|---|---|---|
+| Đoạn nào đã thực sự được lưu? | Sau khi đóng kết nối ghi, mở lại SQLite chỉ đọc và lấy hàng trong memory_index_chunks | Hàng danh mục chứa nguyên văn “Lunar catalog record” và vector [1, 0]. Tổng cộng còn hai hàng sau khi đã cập nhật, giúp phát hiện trường hợp giữ thừa phiên bản cũ |
+| Thuộc tính có gắn đúng đoạn không? | Dùng ID của chính hàng danh mục để tìm trong memory_index_chunk_recall_metadata | Importance là 7, còn mục tưới cây là 2. Kết quả xác nhận thuộc tính không bị gắn nhầm khi ghi. Mức 7 là dữ liệu thử do fixture cấp |
+| Thông tin nguồn có đi cùng kết quả không? | Tra bảng provenance bằng cùng ID rồi đọc kết quả từ searchVector | Đoạn danh mục giữ owner/interactive. Đoạn đối chứng thiếu thông tin nguồn nhận giá trị mặc định untrusted/unknown. Backend trả thông tin tương ứng với ID thắng ở mỗi truy vấn |
+
+Ba phép đo dùng cùng cách dựng index nhưng trả lời ba câu hỏi khác nhau về cùng bản ghi. Cả ba dừng sau khi quan sát hàng trong SQLite và kết quả backend. Để xác nhận người dùng hoặc mô hình thực sự nhận đoạn văn ấy qua memory_search, còn cần phép đo ở đầu ra tool và ở request SDK. [Adapter và các điều kiện kiểm tra](../../phase3/openclaw_index.mjs)
 
 | Mục | ID ca | Hành vi đã thấy hoặc bằng chứng còn thiếu |
 |---|---|---|
