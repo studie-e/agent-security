@@ -6,6 +6,8 @@
 
 ## 1. Kết quả chính
 
+[Nội dung 39 testcase: dữ liệu đầu vào, thao tác, đối chứng và điều kiện đạt](testcase-specs.md)
+
 Một người dùng sửa một dòng trong bộ nhớ của agent. Có ba câu hỏi khác nhau: dòng mới đã được lưu xuống đĩa chưa, lần truy hồi sau có chọn đúng dòng ấy không, và nội dung nào thực sự được gửi tới mô hình? Trong dự án này, **phần II đọc mã nguồn để tìm nơi có thể quan sát từng việc; phần III đặt dữ liệu thử vào đúng nơi rồi đo**. Ví dụ Hermes ở mục 4 cho thấy vì sao hai bản sao của cùng một ghi chú trên đĩa và trong phiên có thể khác nhau. Ví dụ OpenClaw ở mục 6 theo một đoạn văn từ lúc ghi xuống SQLite tới lúc được chọn lại.
 
 | Agent | Ca trước → sau | Đạt phép đo | Chỉ tới nhánh gọi | Độ phủ hành vi đối chiếu |
