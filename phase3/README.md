@@ -1,5 +1,18 @@
 # Phần III — sinh testcase từ kết quả phân tích bộ nhớ
 
+## Sinh kế hoạch cho agent mới từ bảng CodeQL
+
+Chỉ định thư mục chứa `W.csv`, `K.csv`, `R.csv` theo định dạng đầu ra của dự án. Nếu có `A.json`, bộ sinh lưu thêm thông tin kiến trúc. Tên agent trên dòng lệnh được dùng trong ID của ca. Ví dụ với bảng đã lưu của DocAgent, chạy từ thư mục gốc dự án:
+
+```powershell
+python phase3/cases.py generate docagent --evidence-dir results/docagent_holdout --out "$env:TEMP/docagent-plan.json"
+python phase3/cases.py run "$env:TEMP/docagent-plan.json" --evidence-dir results/docagent_holdout --out "$env:TEMP/docagent-run.json"
+```
+
+Trong chế độ này, bộ sinh dùng các quy tắc chung hiện có: ghép W/R truy hồi theo nghĩa trên cùng collection vector có tên và `to_llm=1`; chọn R đọc file có cả hai dấu vết dựng trường prompt; hoặc chọn K có điều kiện kích hoạt `manual` hay `trigger:…`. Các vị trí và hàm trong kế hoạch lấy từ CSV. Với DocAgent, hai điểm ghi ở dòng 149 và 158 cùng ghép với điểm đọc ở dòng 236 của `doc_agent.py`, tạo hai ca cho collection `docs`. Nếu không có bằng chứng khớp quy tắc, mảng `cases` rỗng.
+
+Lệnh `run` kiểm tra lại đầu vào và xuất `needs-adapter` cho các ca chưa gắn mã gọi API thật. Dùng cùng `--evidence-dir` khi sinh và kiểm tra kế hoạch. Để chạy các ca tích hợp riêng của Hermes, ResearchAgent và OpenClaw, xem mục **Chạy lại** bên dưới.
+
 ## Kiểm toán độ bao phủ ngày 01/12/2026
 
 Sau vòng bổ sung index OpenClaw, Hermes có 25 ca, ResearchAgent có 6 và OpenClaw có 8. Trong 39 ca, 36 đạt phép đo và 3 chỉ xác minh đường gọi. [Báo cáo từ CodeQL đến testcase, ma trận đối chiếu tài liệu và lý do thiếu ca](../results/phase3/architecture-report.md).

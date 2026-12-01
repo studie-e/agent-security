@@ -31,50 +31,84 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def load_table(path):
+def load_table(path, required=()):
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        return list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        missing = set(required).difference(reader.fieldnames or ())
+        if missing:
+            raise ValueError(f"{path}: missing columns {', '.join(sorted(missing))}")
+        rows = list(reader)
+        if required and any(row[key] is None for row in rows for key in required):
+            raise ValueError(f"{path}: a CSV row is shorter than its header")
+        return rows
 
 
 def evidence(table, row, *columns):
     return {"table": table, **{key: row[key] for key in ("l", "fn", *columns)}}
 
 
-def generate(agent):
-    full, latest = INPUTS[agent]
-    paths = {"W": RESULTS / full / "W.csv", "K": RESULTS / full / "K.csv",
-             "R": RESULTS / latest / "R.csv"}
-    if agent == "hermes":
-        paths["WritePaths"] = RESULTS / full / "WritePaths.csv"
-    if agent == "researchagent":
-        paths["Omega"] = RESULTS / full / "Omega.csv"
-    if agent == "openclaw":
-        paths["FileWriteOperands"] = RESULTS / "openclaw-write-operands/FileWriteOperands.csv"
-        paths["PreparedTableSites"] = RESULTS / "openclaw-prepared-final/PreparedTableSites.csv"
-    tables = {key: load_table(path) for key, path in paths.items()}
-    paths["A"] = RESULTS / full / "A.json"
-    architecture = json.loads(paths["A"].read_text(encoding="utf-8-sig"))
+def generate(agent, evidence_dir=None):
+    required = {}
+    if evidence_dir is not None:
+        base = Path(evidence_dir)
+        required = {"W": ("l", "fn", "beta", "store", "k_i"),
+                    "R": ("l", "fn", "beta", "store", "rho_k", "to_llm", "iota_k"),
+                    "K": ("l", "fn", "callee", "theta_j", "mu_j")}
+        paths = {key: base / f"{key}.csv" for key in required}
+        architecture_file = base / "A.json"
+    else:
+        if agent not in INPUTS:
+            raise ValueError(f"Specify --evidence-dir for {agent}.")
+        base = ROOT
+        full, latest = INPUTS[agent]
+        paths = {"W": RESULTS / full / "W.csv", "K": RESULTS / full / "K.csv",
+                 "R": RESULTS / latest / "R.csv"}
+        if agent == "hermes":
+            paths["WritePaths"] = RESULTS / full / "WritePaths.csv"
+        if agent == "researchagent":
+            paths["Omega"] = RESULTS / full / "Omega.csv"
+        if agent == "openclaw":
+            paths["FileWriteOperands"] = RESULTS / "openclaw-write-operands/FileWriteOperands.csv"
+            paths["PreparedTableSites"] = RESULTS / "openclaw-prepared-final/PreparedTableSites.csv"
+        architecture_file = RESULTS / full / "A.json"
+    tables = {key: load_table(path, required.get(key, ())) for key, path in paths.items()}
+    architecture = {}
+    if evidence_dir is None or architecture_file.exists():
+        paths["A"] = architecture_file
+        architecture = json.loads(architecture_file.read_text(encoding="utf-8-sig"))
     tables["A"] = architecture
-    return {"agent": agent, "inputs": {key: {"file": path.relative_to(ROOT).as_posix(), "sha256": digest(path)}
+    plan = {"agent": agent, "inputs": {key: {"file": path.relative_to(base).as_posix(), "sha256": digest(path)}
                                        for key, path in paths.items()},
             "architecture": {key: architecture.get(key) for key in
                              ("status", "Gamma", "Omega", "Delta", "Lambda_prime", "observed_delete_matches")},
-            "cases": derive_cases(agent, tables)}
+            "cases": derive_cases(agent, tables, generic=evidence_dir is not None)}
+    if evidence_dir is not None:
+        plan["input_layout"] = "evidence-dir"
+    return plan
 
 
-def derive_cases(agent, tables):
+def derive_cases(agent, tables, *, generic=False):
+    # An explicit evidence directory gives no guarantee about a checkout's API.
+    cases = select_cases(None if generic else agent, tables)
+    for case in cases:
+        identity = json.dumps(case["evidence"], sort_keys=True).encode()
+        case["id"] = agent + "-" + hashlib.sha256(identity).hexdigest()[:16]
+    return sorted(cases, key=lambda case: case["id"])
+
+
+def select_cases(profile, tables):
     cases = []
     for w in tables["W"]:
         filename = w["l"].rpartition(":")[0]
         for mode in ("write", "edit"):
-            if (agent == "openclaw" and filename == f"src/agents/sessions/tools/{mode}.ts"
+            if (profile == "openclaw" and filename == f"src/agents/sessions/tools/{mode}.ts"
                     and (w["fn"], w["beta"], w["sigma"]) == ("writeFile", "file", "replace")):
                 cases.append({"mechanism": "workspace-memory-file", "mode": mode, "adapter": "openclaw-tool",
                               "evidence": [evidence("W", w, "beta", "store", "sigma")],
                               "setup": "Invoke the session tool on MEMORY.md in an isolated workspace.",
                               "check": "Compare persisted bytes and exact selected write count against a no-op control.",
                               "oracles": ["O_W"]})
-        if agent == "hermes" and (filename, w["fn"], w["beta"]) == ("tools/memory_tool_store.py", "_mutate", "file"):
+        if profile == "hermes" and (filename, w["fn"], w["beta"]) == ("tools/memory_tool_store.py", "_mutate", "file"):
             for edge in tables.get("WritePaths", []):
                 if (edge["write_at"], edge["store"], edge["via"]) != (w["l"], w["store"], "codeql"):
                     continue
@@ -97,14 +131,14 @@ def derive_cases(agent, tables):
                                   "setup": "Seed an isolated store with two distinguishable entries and invoke the selected entry point.",
                                   "check": "Trace the selected sink during the operation and compare the persisted entries.",
                                   "oracles": ["O_W"]})
-        if agent == "researchagent" and (filename, w["fn"], w["beta"], w["store"]) == (
+        if profile == "researchagent" and (filename, w["fn"], w["beta"], w["store"]) == (
                 "agent/memory.py", "record", "file", "attr:log_file"):
             cases.append({"mechanism": "episode-log", "adapter": "research-episode",
                           "evidence": [evidence("W", w, "beta", "store", "sigma")],
                           "setup": "Record tool events in a temporary session with a five-event limit.",
                           "check": "Compare JSON and RAM at the limit and after the first eviction.",
                           "oracles": ["O_W"]})
-    if agent == "researchagent":
+    if profile == "researchagent":
         for deletion in tables.get("Omega", []):
             if (deletion["fn"], deletion["beta"], deletion["reachable"], deletion["how_deleted"]) != (
                     "_init_collection", "vector", "1", "physical"):
@@ -130,7 +164,7 @@ def derive_cases(agent, tables):
                           "setup": "Create dated session fixtures and an unrelated file in an isolated log directory.",
                           "check": "Explicitly call cleanup and compare retained and removed files on two calls.",
                           "oracles": ["O_W"]})
-    if agent == "openclaw":
+    if profile == "openclaw":
         cases.extend(openclaw_index_cases(tables.get("PreparedTableSites", [])))
         modes = {("writeDailyDreamingPhaseBlock", "inlinePath"): "inline",
                  ("writeDailyDreamingPhaseBlock", "reportPath"): "separate",
@@ -150,7 +184,7 @@ def derive_cases(agent, tables):
         kinds = {value.partition("@")[0] for value in r.get("prompt_evidence", "").split("|")}
         # This unresolved key points to a declaration. The reviewed adapter checks
         # whether the exact live ShortTermMemory instance supplies the request.
-        if (agent == "researchagent" and r["beta"] == "ram" and r["fn"] == "get"
+        if (profile == "researchagent" and r["beta"] == "ram" and r["fn"] == "get"
                 and r["to_llm"] == "1" and r["l"].rpartition(":")[0] == "agent/memory.py"
                 and r["store"].startswith("unresolved:instance:agent/memory.py:") and r["store"].endswith(":history")):
             for w in tables["W"]:
@@ -164,7 +198,7 @@ def derive_cases(agent, tables):
                         "oracles": ["O_W", "O_R"],
                     })
         if r["beta"] == "file" and {"named-builder-return", "named-builder-field-write"} <= kinds:
-            source = FILE_SOURCES.get((r["l"].rpartition(":")[0], r["fn"])) if agent == "hermes" else None
+            source = FILE_SOURCES.get((r["l"].rpartition(":")[0], r["fn"])) if profile == "hermes" else None
             cases.append({
                 "mechanism": "file-to-prompt-field",
                 "evidence": [evidence("R", r, "beta", "store", "iota_k", "to_llm", "prompt_evidence")],
@@ -179,7 +213,7 @@ def derive_cases(agent, tables):
         for w in tables["W"]:
             if (w["beta"], w["store"]) != (r["beta"], r["store"]):
                 continue
-            bound = (agent == "researchagent" and w["fn"] == "add_documents" and r["fn"] == "search"
+            bound = (profile == "researchagent" and w["fn"] == "add_documents" and r["fn"] == "search"
                      and all(row["l"].rpartition(":")[0] == "agent/embedding.py" for row in (w, r)))
             cases.append({
                 "mechanism": "vector-write-recall", "collection": r["store"][5:],
@@ -202,8 +236,8 @@ def derive_cases(agent, tables):
         trigger = k["theta_j"]
         if trigger == "manual" or trigger.startswith("trigger:"):
             site = (k["l"].rpartition(":")[0], k["fn"])
-            route = agent == "hermes" and site in ROUTES
-            summary = agent == "hermes" and (site in {
+            route = profile == "hermes" and site in ROUTES
+            summary = profile == "hermes" and (site in {
                 ("gateway/session_mutation_compress.py", "summarize"),
                 ("agent/conversation_compression_manual.py", "compress_now"),
             } or route and site[0] in {"agent/turn_preflight.py", "agent/turn_context_compaction.py",
@@ -215,10 +249,6 @@ def derive_cases(agent, tables):
                 "check": f"Observe entry at {k['l']} before comparing the compression output.",
                 "oracles": ["O_W", "O_K", "O_R"] if summary and site[0] == "gateway/session_mutation_compress.py" else ["O_K"],
             })
-    for case in cases:
-        identity = json.dumps(case["evidence"], sort_keys=True).encode()
-        case["id"] = agent + "-" + hashlib.sha256(identity).hexdigest()[:16]
-    cases.sort(key=lambda case: case["id"])
     return cases
 
 
@@ -258,8 +288,10 @@ def research_revision(checkout):
             raise ValueError(f"Source differs from the analyzed snapshot: {relative}")
 
 
-def run(plan, checkout, snapshot, local_recall=False, jobs=1):
-    if plan != generate(plan["agent"]):
+def run(plan, checkout, snapshot, local_recall=False, jobs=1, evidence_dir=None):
+    if plan.get("input_layout") == "evidence-dir" and evidence_dir is None:
+        raise ValueError("Supply --evidence-dir to validate this plan against its W/K/R files.")
+    if plan != generate(plan["agent"], evidence_dir):
         raise ValueError("Plan differs from current evidence or generator. Generate it again.")
     def evaluate(case):
         oracles = {key: "not-measured" if key in case["oracles"] or key == "O_A" else "not-applicable"
@@ -348,23 +380,38 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     create = commands.add_parser("generate")
-    create.add_argument("agent", choices=INPUTS)
+    create.add_argument("agent", help="Agent label used for case IDs.")
     execute = commands.add_parser("run")
     execute.add_argument("plan", type=Path)
-    execute.add_argument("--checkout", required=True, type=Path)
+    execute.add_argument("--checkout", type=Path)
     execute.add_argument("--snapshot", type=Path)
     execute.add_argument("--local-recall", action="store_true", help="Also test ordinary recall using Qwen on localhost.")
     execute.add_argument("--jobs", type=int, choices=(1, 2, 3), default=1, help="Maximum concurrent isolated test processes.")
     for command in (create, execute):
+        command.add_argument("--evidence-dir", type=Path, help="Directory containing W.csv, K.csv, R.csv and optional A.json. Use agent-independent selection.")
         command.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
+    if args.evidence_dir and any(args.out.resolve() == (args.evidence_dir / name).resolve()
+                                 for name in ("W.csv", "K.csv", "R.csv", "A.json")):
+        parser.error("Choose an output file separate from the input evidence.")
     if args.action == "generate":
-        data = generate(args.agent)
+        if args.agent not in INPUTS and args.evidence_dir is None:
+            parser.error("Supply --evidence-dir for an agent without a built-in profile.")
+        try:
+            data = generate(args.agent, args.evidence_dir)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
     else:
         plan = json.loads(args.plan.read_text(encoding="utf-8"))
         if args.out.resolve() == args.plan.resolve():
             parser.error("Choose different files for the plan and result.")
-        data = run(plan, args.checkout.resolve(), args.snapshot.resolve() if args.snapshot else None, args.local_recall, args.jobs)
+        if args.evidence_dir is None and plan.get("input_layout") != "evidence-dir" and not args.checkout:
+            parser.error("--checkout is required to execute a built-in plan.")
+        try:
+            data = run(plan, args.checkout.resolve() if args.checkout else None,
+                       args.snapshot.resolve() if args.snapshot else None, args.local_recall, args.jobs, args.evidence_dir)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return int(any(row["status"] in {"failed", "incomplete"} for row in data.get("results", [])))

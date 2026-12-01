@@ -1,9 +1,38 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from cases import derive_cases
+from cases import derive_cases, generate, run
 
 
 class GenerationTests(unittest.TestCase):
+    def test_external_tables_select_by_fields_and_do_not_inherit_an_adapter(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            w = directory / "W.csv"
+            w.write_text("l,fn,beta,store,k_i\nmodule.py:1,put,vector,coll:notes,-\n")
+            (directory / "K.csv").write_text("l,fn,callee,theta_j,mu_j\n")
+            (directory / "R.csv").write_text("l,fn,beta,store,rho_k,to_llm,iota_k\n"
+                                              "other.py:3,lookup,vector,coll:notes,semantic,1,other\n")
+            plan = generate("renamed-agent", directory)
+            case, = plan["cases"]
+            self.assertEqual([e["fn"] for e in case["evidence"]], ["put", "lookup"])
+            self.assertEqual(case["collection"], "notes")
+            self.assertEqual(plan["inputs"]["W"]["file"], "W.csv")
+            record, = run(plan, None, None, evidence_dir=directory)["results"]
+            self.assertEqual(record["status"], "needs-adapter")
+
+            w.write_text(w.read_text().replace("coll:notes", "coll:other"))
+            self.assertEqual(generate("renamed-agent", directory)["cases"], [])
+            with self.assertRaisesRegex(ValueError, "differs"):
+                run(plan, None, None, evidence_dir=directory)
+
+            w.write_text("l,fn,beta,store,k_i\nagent/embedding.py:1,add_documents,vector,coll:notes,-\n")
+            r = directory / "R.csv"
+            r.write_text(r.read_text().replace("other.py:3,lookup", "agent/embedding.py:3,search"))
+            named_case, = generate("researchagent", directory)["cases"]
+            self.assertIsNone(named_case["adapter"])
+
     def test_sql_index_pair_requires_unambiguous_write_and_backend_read(self):
         base = "extensions/memory-core/src/memory/"
         w = dict(l=base + "manager-embedding-ops.ts:10", fn="writeChunks", verb="insert",
