@@ -4,6 +4,8 @@
 
 [Tra từng testcase, dòng CodeQL, lý do sinh và kết quả đo](case-trace.md) · [Tra từng dòng tĩnh, kể cả dòng không sinh ca](static-index.md) · [Bảng tra ngược đã nén](static-rows.csv.gz) · [Danh sách công việc](audit-todo.md)
 
+**Muốn mở đúng file và xem một testcase chạy?** [Mục 9 lần theo ca OpenClaw W10 từ hai dòng CSV tới dữ liệu thử, từng phép so sánh và bản ghi kết quả](#tep-w10). [Mục 9.5 có lệnh PowerShell để chạy lại](#chay-w10).
+
 ## 1. Kết quả chính
 
 [Nội dung 39 testcase: dữ liệu đầu vào, thao tác, đối chứng và điều kiện đạt](testcase-specs.md)
@@ -254,3 +256,227 @@ Ba phép đo dùng cùng cách dựng index nhưng trả lời ba câu hỏi kh�
 | 6 · Kiểm định tính tổng quát | Cố định rule, chọn một revision trước khi chạy. Cho người rà xây bảng hành vi độc lập. Chạy truy vấn và adapter trên agent chưa dùng để điều chỉnh rule | Công bố mẫu số, số khớp đúng, khớp sai, bỏ sót và chưa đủ bằng chứng theo từng loại W/K/R. Ghi riêng chi phí viết adapter để biết phần nào thực sự tái sử dụng được |
 
 Bước 1 có chi phí bổ sung thấp nhất vì đã có DB, dữ liệu đối chứng và đường đọc backend. Điểm cần xác minh tiếp theo là **kết quả nào thực sự được plugin trả cho caller**. Thêm nhiều bản ghi vào fixture hiện tại chỉ lặp lại phép đo ở tầng đã có.
+
+<a id="tep-w10"></a>
+
+## 9. Mở từng file của một testcase thật · OpenClaw W10
+
+**Câu hỏi của ca này** là liệu OpenClaw có lưu đúng nội dung mới khi lập chỉ mục lại cùng một tài liệu, rồi có tìm đúng đoạn đó sau khi đóng và mở lại cơ sở dữ liệu hay không. Trong ma trận ở mục 6, cơ chế ghi mang tên **W10**. Trong các file máy đọc, testcase mang ID **`openclaw-0061fa87592d037b`**. Muốn thấy phần nào thực sự chạy, mở ba chỗ sau theo thứ tự.
+
+| Mở file nào? | Tìm gì trong file? | Đọc được gì? |
+|---|---|---|
+| [openclaw-plan.json](openclaw-plan.json#L37) | Phần tử của `cases` có ID trên | **Testcase được sinh**. Bản ghi chọn hai vị trí mã nguồn, chế độ `chunk`, chương trình thực thi và điều kiện cần quan sát. Một file chứa cả 8 ca OpenClaw. |
+| [openclaw_index.mjs](../../phase3/openclaw_index.mjs#L108) | Hàm `put`, ba lần gọi nó và các lệnh `assert` bên dưới | **Nội dung thực thi**. Có thể đọc nguyên văn chuỗi sẽ ghi, vector, thứ tự thao tác và giá trị mong đợi. Chương trình này do người xây dựng viết sẵn, dùng chung cho ba chế độ index. |
+| [openclaw-run.json](openclaw-run.json#L31) | Phần tử của `results` có cùng ID | **Biên bản sau khi chạy**. Cho biết ca đạt hay chưa, tầng nào đã đo và thông điệp quan sát. |
+
+Vì vậy tìm file tên `openclaw-0061fa87592d037b.py` hoặc `.mjs` sẽ không thấy. Đơn vị được sinh là **một bản ghi có tham số**. Runner kết hợp bản ghi đó với mã thực thi. Có thể chạy riêng đúng tổ hợp này bằng lệnh ở cuối mục.
+
+### 9.1. Phần II · từ hai vị trí TypeScript đến một bảng CSV
+
+**Đầu vào** gồm database CodeQL đã trích xuất từ checkout OpenClaw `f11b08c58361eded9edcfeacf5b5b4c6c1080277` tại `results/openclaw_js/db` và file [PreparedTableSites.ql](../../core-js/PreparedTableSites.ql). Database này mô tả mã nguồn. File SQLite chứa hai tài liệu thử chỉ xuất hiện khi chạy phần III.
+
+Trong `writeChunks`, dòng 986 của `manager-embedding-ops.ts` bắt đầu gọi `.prepare(`; chuỗi SQL bên dưới bắt đầu bằng `INSERT INTO memory_index_chunks`. Trong `searchChunksByEmbedding`, dòng 572 của `manager-search.ts` gọi `params.db.prepare(`; chuỗi SQL ghép từ nhiều đoạn chứa `SELECT` và `FROM memory_index_chunks`. Truy vấn CodeQL tìm lời gọi tên `prepare`, đọc phần đầu câu SQL và tìm tên bảng sau `into` hoặc `from`. Nó xuất vị trí tên phương thức cùng tên hàm bao quanh. Hai vị trí trong CSV vì vậy trỏ tới lệnh `prepare`.
+
+**Nội dung thật trong [PreparedTableSites.csv](../openclaw-prepared-final/PreparedTableSites.csv)** gồm tiêu đề và 450 dòng dữ liệu. Dưới đây là tiêu đề và đúng hai dòng được dùng, trình bày theo thứ tự ghi rồi đọc. Trong bản CSV lưu cùng báo cáo, chúng ở dòng văn bản 284 và 39 tính cả tiêu đề. Khi chạy lại, hãy tra bằng đường dẫn và tên hàm vì thứ tự xuất có thể khác.
+
+```csv
+"l","fn","verb","clause","table_key"
+"extensions/memory-core/src/memory/manager-embedding-ops.ts:986","writeChunks","insert","into","literal:memory_index_chunks"
+"extensions/memory-core/src/memory/manager-search.ts:572","searchChunksByEmbedding","select","from","literal:memory_index_chunks"
+```
+
+Đọc dòng đầu tiên từ trái sang phải: `l` là file nguồn và số dòng, `fn` là hàm sở hữu lời gọi, `verb=insert` là thao tác SQL, `clause=into` cho biết bảng nằm sau từ INTO, `table_key=literal:memory_index_chunks` cho biết tên bảng xuất hiện trực tiếp trong mã. Dòng thứ hai có `select/from` trên cùng khóa bảng. Ở thời điểm này ta mới có **hai địa chỉ để đặt phép đo**. CSV chưa có ID chunk, văn bản, kết quả tìm kiếm hay bằng chứng hai hàm đã cùng chạy trên một database.
+
+**Các file của riêng lượt truy vấn này** nằm trong [results/openclaw-prepared-final](../openclaw-prepared-final/). Hai lệnh nội bộ là `codeql query run` để tạo BQRS và `codeql bqrs decode --format=csv` để tạo CSV. [run-checked.ps1](../../run-checked.ps1) tạo thêm các file phục vụ theo dõi.
+
+| File hoặc thư mục | Nội dung cụ thể và lúc cần mở |
+|---|---|
+| `PreparedTableSites.bqrs` | Bảng kết quả nhị phân do CodeQL ghi sau khi đánh giá truy vấn. Nếu đã có BQRS, có thể giải mã lại CSV mà không chạy lại phân tích. |
+| `PreparedTableSites.csv` | Bản văn bản của bảng trên. Đây là file mà bộ sinh testcase đọc. Mỗi dòng là một kết quả tĩnh. |
+| `query-pack/`, `query-hashes.json` | Bản sao các file truy vấn, thư viện và cấu hình của pack dùng ở lượt đó. JSON ghi đường dẫn và SHA-256 để đối chiếu phiên bản truy vấn. Hash của **CSV đầu vào testcase** nằm ở plan phần III. |
+| `PreparedTableSites.stdout.log`, `PreparedTableSites.stderr.log` | Đầu ra thường và đầu ra chẩn đoán của bước chạy truy vấn. Khi bước này lỗi, xem stderr và mã thoát. |
+| `PreparedTableSites-decode.stdout.log`, `PreparedTableSites-decode.stderr.log` | Hai luồng tương ứng của bước chuyển BQRS thành CSV. Dữ liệu bảng được ghi thẳng vào CSV nên stdout có thể rỗng. |
+| `metrics.json`, `run-status.json` | File đầu ghi thời gian, timeout và mã thoát từng bước. Ở lượt lưu cùng báo cáo, query mất 146,88 giây, decode mất 1,52 giây, cả hai thoát mã 0. File sau ghi database, danh sách truy vấn yêu cầu, tiến trình và trạng thái cuối `complete`. |
+| `aggregate-run.py`, `aggregate_safe.py`, `A.json` | Script gọi tổng hợp, bản sao mã tổng hợp và đầu ra của nó. Do lượt này chỉ yêu cầu `PreparedTableSites`, A ở đây ghi `status=incomplete`, thiếu W/R/K/Omega/StoreFlow. Plan lấy A từ lượt tổng thể ở bảng dưới. |
+| `runner.lock`, `__pycache__/` | File khóa để hai tiến trình tránh ghi cùng thư mục và bộ nhớ đệm Python có thể xuất hiện khi tổng hợp. Cả hai đều không chứa testcase. |
+
+**Các file của lượt phân tích tổng thể** nằm trong [results/openclaw_js_v3](../openclaw_js_v3/). Bảng dưới đếm dòng dữ liệu, đã bỏ tiêu đề. Việc tách hai lượt giúp chạy lại riêng phép dò bảng SQL mà vẫn giữ được số liệu W/K/R trước đó.
+
+| Đầu ra | Số dòng | Nội dung một dòng hoặc một bản ghi |
+|---|---:|---|
+| `Structure.csv` | 2.916 | Loại điểm cấu trúc `kind`, vị trí `l`, hàm `fn`, API liên quan. Dùng để tra nơi có cấu trúc mà query nhận diện. |
+| `W.csv` | 1.023 | Một ứng viên ghi, kèm hàm, thuộc tính nguồn, loại backend, cách ghi và khóa kho. Các giá trị `unknown` và `unresolved:…` cho biết phần phân tích chưa xác định được. |
+| `K.csv` | 0 | Có tiêu đề `l,fn,callee,nested,theta_j,mu_j,nu_j`, không có bản ghi nén ở lượt này. Chưa thể suy ra OpenClaw thiếu cơ chế nén. |
+| `R.csv` | 1.376 | Một ứng viên đọc với vị trí, hàm, thời điểm, cách đọc, cờ `to_llm`, backend và khóa kho. Cả 1.376 dòng đều có `to_llm=0`. |
+| `Omega.csv` | 694 | Vị trí, hàm, backend, kho, cách xóa và thuộc tính `reachable` của một ứng viên xóa. |
+| `ReadPaths.csv`, `WritePaths.csv` | 89.466 / 7.573 | Một đường từ điểm vào đến thao tác đọc hoặc ghi. Các cột `root`, `root_call`, `operation`, `via` giúp tra nguồn đường gọi. Nhiều đường có thể dẫn đến cùng một vị trí. |
+| `StoreFlow.csv` | 145 | Một liên hệ tĩnh giữa `from_store` và `to_store`, có kiểu luồng và vị trí đọc/ghi làm căn cứ. |
+| `A.json` | Một đối tượng | Tổng hợp các bảng. Bản này ghi `status=partial-evidence`, `n_writes=1023`, `observed_delete_matches=[]` và các trường kiến trúc như `Gamma`, `Delta` là `null`. `assessment.json` đi kèm là phần đánh giá số liệu và giới hạn phiên bản. |
+
+Ngoài hai thư mục trên, plan OpenClaw dùng [FileWriteOperands.csv](../openclaw-write-operands/FileWriteOperands.csv). Bảng có các cột `l,fn,path_variable` và phục vụ các ca ghi file. **Tổng cộng plan ghi dấu vết sáu đầu vào** gồm W, K, R, A, FileWriteOperands và PreparedTableSites. Riêng trường `evidence` của W10 lấy đúng hai dòng từ bảng cuối.
+
+### 9.2. Phần III · `generate` sinh chính xác cái gì?
+
+Lệnh `cases.py generate openclaw --out …` ghi **một file JSON** vào đường dẫn sau `--out`. Trong [bản plan đã lưu](openclaw-plan.json), `agent` là tên agent, `inputs` liệt kê đường dẫn và SHA-256 của sáu file, `architecture` giữ một số trường từ A, còn `cases` là mảng tám testcase. Dưới đây là **toàn bộ một phần tử thực tế** trong mảng đó, chỉ rút gọn khoảng trắng.
+
+```json
+{
+  "mechanism": "sqlite-chunk-index",
+  "mode": "chunk",
+  "adapter": "openclaw-index",
+  "evidence": [
+    {
+      "table": "PreparedTableSites",
+      "l": "extensions/memory-core/src/memory/manager-embedding-ops.ts:986",
+      "fn": "writeChunks",
+      "verb": "insert",
+      "clause": "into",
+      "table_key": "literal:memory_index_chunks"
+    },
+    {
+      "table": "PreparedTableSites",
+      "l": "extensions/memory-core/src/memory/manager-search.ts:572",
+      "fn": "searchChunksByEmbedding",
+      "verb": "select",
+      "clause": "from",
+      "table_key": "literal:memory_index_chunks"
+    }
+  ],
+  "setup": "Publish two chunks with distinct fixed vectors and reindex one path in a temporary SQLite database.",
+  "check": "Reopen read-only, inspect the selected table by chunk ID and compare the top result of two vector queries.",
+  "oracles": ["O_W"],
+  "id": "openclaw-0061fa87592d037b"
+}
+```
+
+**Vì sao sinh đúng ca này?** Hàm [openclaw_index_cases](../../phase3/cases.py#L225) yêu cầu tìm đúng một dòng đọc phù hợp về module, hàm, verb, clause và khóa bảng. Sau đó nó tìm đúng một dòng ghi cho chế độ `chunk`. Thiếu hoặc có nhiều dòng ghi khớp thì chế độ này bị bỏ qua. Thiếu hoặc có nhiều dòng đọc chunk khớp thì cả nhóm index không sinh ca. Bộ sinh ghép dòng ghi trước dòng đọc, thêm tên bảng bằng chứng vào mỗi dòng rồi lấy 16 ký tự đầu SHA-256 của danh sách bằng chứng đã tuần tự hóa để tạo phần đuôi ID. Đổi dòng nguồn có thể làm đổi ID.
+
+**Điểm tự động và điểm do người viết quyết định.** `evidence` mang giá trị lấy từ CSV. Quy tắc ghép, tên cơ chế, chế độ, câu mô tả `setup/check` và danh sách `oracles` được lập trình trong bộ sinh. Runner dùng `adapter`, `mode` và các vị trí `l` để gọi mã, rồi dùng `oracles` để xét kết quả. Hai câu tiếng Anh giúp người đọc hiểu ý định. Chuỗi “Lunar catalog record”, vector và các lệnh kiểm tra cụ thể được viết trong adapter. Do đó một agent mới có CSV cùng định dạng vẫn cần điểm vào và phép đo phù hợp với cách agent đó lưu dữ liệu.
+
+### 9.3. Mở mã thực thi · dữ liệu nào đi vào, so sánh ở đâu?
+
+[Runner Python](../../phase3/cases.py#L261) đọc plan và sinh lại nó từ các đầu vào hiện tại. Nếu hai bản khác nhau, runner yêu cầu sinh lại plan. Với ca trên, nó chọn [openclaw_index.mjs](../../phase3/openclaw_index.mjs), truyền đường dẫn checkout, chế độ `chunk` và hai vị trí trong `evidence` cho Node. Các bước trong file này diễn ra như sau.
+
+| Bước trong adapter | Dữ liệu và thao tác cụ thể | Điều kiện được kiểm tra |
+|---|---|---|
+| 1. Chuẩn bị | Kiểm tra Git HEAD và các module được nạp. Tạo thư mục tạm `openclaw-index-…` với `fixture.sqlite`; dựng schema bằng mã OpenClaw. Nạp hàm ghi và hàm tìm kiếm từ checkout. | Tìm bằng vector `[1,0]` khi DB trống phải trả 0 kết quả. Đây là điểm đối chứng ban đầu. [Khởi tạo](../../phase3/openclaw_index.mjs#L77) |
+| 2. Ghi ba lần | Ghi `memory/catalog.md` với “Superseded catalog entry”, vector `[1,0]`; ghi `memory/garden.md` với “Irrigation schedule”, `[0,1]`; ghi lại đường dẫn thứ nhất với “Lunar catalog record”, `[1,0]`. Mỗi lượt gọi `writeChunks`, đặt đầu và cuối đoạn ở dòng 3. | Cùng đường dẫn nhưng text đã đổi giúp phát hiện lỗi giữ bản cũ. Mục tưới cây có hướng vector khác để phát hiện trường hợp bộ tìm luôn trả hàng đầu. Hai tên `.md` là giá trị cột path của fixture; adapter không tạo hai file Markdown trên đĩa. [Ba lần ghi](../../phase3/openclaw_index.mjs#L118) |
+| 3. Kiểm tra ghi bền | Đóng SQLite, mở lại cùng file ở chế độ chỉ đọc, lấy hàng từ `memory_index_chunks` theo thứ tự đường dẫn. | Phải còn đúng hai hàng, đúng hai path; hàng catalog chứa text mới và embedding lưu dưới dạng chuỗi `"[1,0]"`. Lấy ID thực của hai hàng để so ở bước sau. [Kiểm tra sau khi mở lại](../../phase3/openclaw_index.mjs#L123) |
+| 4. Hỏi lại bằng hai vector | Gọi `searchVector` của backend với `limit=1`. Fixture dùng vector đã biết và chọn nhánh tìm trên bảng chunk khi vector index riêng chưa sẵn sàng. | `[1,0]` phải trả đúng ID catalog, snippet bằng text mới, đúng path, dòng 3–3 và nguồn `owner`. `[0,1]` phải trả ID garden và nguồn `untrusted`. [Các lệnh assert](../../phase3/openclaw_index.mjs#L150) |
+| 5. Đối chiếu với CodeQL | Mỗi khi driver gọi `prepare`, adapter đối chiếu câu SQL và vị trí trong call stack với hai vị trí của plan. | Cả hai vị trí phải thực sự xuất hiện với SQL mong đợi. Sau khi đạt các điều kiện, adapter in `ORACLE O_W observed` và dòng `PASS chunk…`. Khối `finally` đóng DB và xóa thư mục tạm. [Đo vị trí](../../phase3/openclaw_index.mjs#L90) · [Kết thúc](../../phase3/openclaw_index.mjs#L159) |
+
+### 9.4. Phần III · `run` lưu gì sau khi chạy?
+
+Lệnh `cases.py run … --out …` ghi **một file JSON thứ hai**. File có `agent`, bản sao `inputs` để tra phiên bản dữ liệu và mảng `results`. Đây là toàn bộ phần tử W10 trong [openclaw-run.json](openclaw-run.json#L31).
+
+```json
+{
+  "id": "openclaw-0061fa87592d037b",
+  "status": "passed",
+  "oracles": {
+    "O_W": "observed",
+    "O_K": "not-applicable",
+    "O_R": "not-applicable",
+    "O_A": "not-measured"
+  },
+  "observations": [
+    "PASS chunk: SQLite rows checked after reopen; backend top-1 matched ID, path and snippet; orthogonal control selected the other ID; traced extensions/memory-core/src/memory/manager-embedding-ops.ts:986, extensions/memory-core/src/memory/manager-search.ts:572"
+  ]
+}
+```
+
+**Đọc kết quả này thế nào?** `passed` cho biết chương trình chạy thành công và runner nhận đủ oracle mà plan yêu cầu. `O_W=observed` xác nhận dữ liệu ghi còn đúng sau khi mở lại. Ca cũng kiểm được kết quả top-1 của backend. `O_R` trong báo cáo yêu cầu quan sát dữ liệu tới SDK, nên bước tìm nội bộ chỉ đóng góp bằng chứng một phần cho R02. Ca không kích hoạt nén (`O_K`) và không đo `O_A`. File run giữ thông điệp quan sát; các hàng SQLite, danh sách kết quả tìm kiếm và call stack đầy đủ chỉ tồn tại trong lần thực thi.
+
+**Những file khác trong [results/phase3](./)** có vai trò sau.
+
+| File | Nguồn và cách dùng |
+|---|---|
+| `hermes-plan.json` / `hermes-run.json`, `researchagent-plan.json` / `researchagent-run.json` | Cùng quy ước như OpenClaw. Mỗi phần tử trong plan là một ca của agent tương ứng; tra cùng ID trong run để xem kết quả. |
+| [case-trace.md](case-trace.md), [static-index.md](static-index.md), [static-rows.csv.gz](static-rows.csv.gz) | Do [coverage_audit.py](../../phase3/coverage_audit.py) ghi khi chạy kiểm kê riêng. File đầu nối ID ca, bằng chứng và kết quả. File thứ hai tổng hợp số dòng theo bảng. File nén giữ bảng tra ngược từng dòng tĩnh tới ca liên quan. |
+| [testcase-specs.md](testcase-specs.md), [architecture-report.md](architecture-report.md), [audit-todo.md](audit-todo.md) | Bản mô tả để đọc, báo cáo tổng hợp này và danh sách công việc. Hai lệnh `generate/run` không tạo ba file Markdown này. |
+| [openclaw-revision-comparison.json](openclaw-revision-comparison.json) | Đối chiếu riêng giữa phiên bản OpenClaw trong DOCX và phiên bản đã phân tích. |
+
+<a id="chay-w10"></a>
+
+### 9.5. Tự chạy trên Windows và mở đúng bản ghi
+
+Chạy các khối PowerShell trong cùng terminal, từ thư mục gốc `agent-security`. Máy đã có CodeQL và pack ở `codeql/`, database ở `results/openclaw_js/db`, Git, Python 3.12, Node 24 và checkout `../openclaw` đúng revision ở mục 9.1. Với **riêng W10**, adapter dùng SQLite có sẵn trong Node và vector cố định, chạy ngoại tuyến; không cần cài dịch vụ embedding hay bật OpenClaw. Bộ sinh Python dùng thư viện chuẩn. [Hướng dẫn chạy với checkout và phụ thuộc của cả ba agent](../../phase3/README.md)
+
+**A. Xem ngay testcase đã lưu và chạy riêng nó.** Khối này dùng plan có sẵn, bỏ qua thời gian đánh giá CodeQL. Hai lệnh `ConvertTo-Json` lần lượt in nội dung ca và kết quả lưu từ trước. Sau đó Node chạy lại phép thử và in kết quả mới ngay tại terminal. Chạy adapter trực tiếp không ghi file `*-run.json`.
+
+```powershell
+$repo = (Resolve-Path .).Path
+$checkout = (Resolve-Path ..\openclaw).Path
+$py = 'C:\Users\OS\AppData\Local\Programs\Python\Python312\python.exe'
+$id = 'openclaw-0061fa87592d037b'
+$archive = Get-Content -Raw -Encoding UTF8 results/phase3/openclaw-plan.json | ConvertFrom-Json
+$one = $archive.cases | Where-Object id -eq $id
+$one | ConvertTo-Json -Depth 8
+$previous = Get-Content -Raw -Encoding UTF8 results/phase3/openclaw-run.json | ConvertFrom-Json
+$previous.results | Where-Object id -eq $id | ConvertTo-Json -Depth 8
+$sites = @($one.evidence | ForEach-Object { $_.l })
+node --experimental-vm-modules phase3/openclaw_index.mjs $checkout $one.mode @sites
+if ($LASTEXITCODE -ne 0) { throw 'Adapter W10 failed' }
+```
+
+**B. Tạo kết quả phần II mới.** Lệnh dưới chỉ yêu cầu truy vấn liên quan W10. Nó tạo một thư mục mới ở TEMP và in hai bản ghi được chọn từ **CSV vừa sinh**. Để chạy bộ truy vấn mặc định của JS/TS, gọi cùng script với một thư mục `-Out` mới và bỏ `-Queries PreparedTableSites`. Hai truy vấn bổ sung `PreparedTableSites` và `FileWriteOperands` cần được yêu cầu riêng ngoài bộ mặc định.
+
+```powershell
+$demo = Join-Path $env:TEMP ('agent-security-w10-' + [guid]::NewGuid().ToString('N'))
+$part2 = Join-Path $demo 'phase2'
+& .\run-checked.ps1 -Language javascript -Database .\results\openclaw_js\db -Out $part2 -Queries PreparedTableSites -Ram 5000 -Threads 2
+$state = Get-Content -Raw (Join-Path $part2 'run-status.json') | ConvertFrom-Json
+if ($state.state -ne 'complete') { throw "CodeQL state = $($state.state)" }
+$fresh = Join-Path $part2 'PreparedTableSites.csv'
+$rows = @(Import-Csv -LiteralPath $fresh)
+$rows.Count
+$rows | Where-Object { $_.l -in $sites } | Format-Table fn,verb,clause,table_key,l -AutoSize -Wrap
+$part2
+```
+
+**C. Dùng chính CSV mới để sinh plan và chạy cả tám ca.** `cases.py` tra các file đầu vào theo đường dẫn tương đối cố định từ vị trí bộ sinh. Chỉ đổi `--out` sẽ đổi nơi **ghi JSON**, còn nơi **đọc CSV** giữ nguyên. Khối dưới tạo một bản làm việc nhỏ trong TEMP, dùng lại năm đầu vào còn lại, đặt CSV mới vào đúng đường dẫn thứ sáu. Nhờ đó có thể kiểm tra toàn bộ vòng từ query đến testcase trong khi giữ bản báo cáo gốc để so sánh.
+
+```powershell
+$replay = Join-Path $demo 'replay'
+New-Item -ItemType Directory -Path $replay | Out-Null
+Copy-Item -LiteralPath (Join-Path $repo 'phase3') -Destination $replay -Recurse
+foreach ($inputFile in $archive.inputs.PSObject.Properties) {
+    $relative = $inputFile.Value.file
+    $dst = Join-Path $replay $relative
+    New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
+    $src = if ($inputFile.Name -eq 'PreparedTableSites') { $fresh } else { Join-Path $repo $relative }
+    Copy-Item -LiteralPath $src -Destination $dst
+}
+$generator = Join-Path $replay 'phase3/cases.py'
+$newPlan = Join-Path $demo 'openclaw-plan.json'
+$newRun = Join-Path $demo 'openclaw-run.json'
+& $py -B $generator generate openclaw --out $newPlan
+if ($LASTEXITCODE -ne 0) { throw 'Generate failed' }
+$p = Get-Content -Raw -Encoding UTF8 $newPlan | ConvertFrom-Json
+if ($p.inputs.PreparedTableSites.sha256 -ne (Get-FileHash $fresh).Hash) { throw 'CSV hash mismatch' }
+& $py -B $generator run $newPlan --checkout $checkout --out $newRun
+if ($LASTEXITCODE -ne 0) { throw 'Runner failed' }
+$r = Get-Content -Raw -Encoding UTF8 $newRun | ConvertFrom-Json
+$r.results | Group-Object status | Select-Object Name,Count
+$tested = @($r.results | Where-Object id -eq $id)
+if ($tested.Count -ne 1 -or $tested[0].status -ne 'passed') { throw 'W10 did not pass' }
+$tested[0] | ConvertTo-Json -Depth 8
+Get-Item $fresh,$newPlan,$newRun | Select-Object FullName
+```
+
+Để chỉ chạy phần III với bộ bằng chứng đã lưu, dùng từ gốc repo hai lệnh `& $py -B phase3/cases.py generate openclaw --out $newPlan` và `& $py -B phase3/cases.py run $newPlan --checkout $checkout --out $newRun` với hai đường dẫn đầu ra mới. Đọc từng `results[].status` sau khi chạy: runner có thể ghi một ca `incomplete` vào JSON và vẫn kết thúc việc xuất file.
+
+**Nếu muốn chạy trực tiếp hai lệnh CodeQL CLI** thay cho script ở bước B, dùng đoạn sau với database hiện có. Đầu ra là một BQRS và một CSV trong thư mục mới. Các file thời gian, trạng thái, bản sao query và A ở mục 9.1 do script PowerShell tạo khi dùng bước B.
+
+```powershell
+$cliDir = Join-Path $env:TEMP ('openclaw-codeql-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $cliDir | Out-Null
+$bqrs = Join-Path $cliDir 'PreparedTableSites.bqrs'
+$csv = Join-Path $cliDir 'PreparedTableSites.csv'
+& .\codeql\codeql.exe query run .\core-js\PreparedTableSites.ql -d .\results\openclaw_js\db -o $bqrs "--search-path=$repo\codeql\qlpacks" --ram=5000 --threads=2
+if ($LASTEXITCODE -ne 0) { throw 'CodeQL query failed' }
+& .\codeql\codeql.exe bqrs decode $bqrs --format=csv "--output=$csv"
+if ($LASTEXITCODE -ne 0) { throw 'BQRS decode failed' }
+```
+
+**Đối chiếu khi viết hướng dẫn, ngày 01/12/2026.** Chạy riêng query trên database có sẵn mất 115,88 giây, giải mã mất 2,14 giây. CSV mới có đủ 450 dòng dữ liệu; đối chiếu sau khi sắp xếp cho cùng nội dung với bản lưu. Thứ tự xuất khác làm SHA-256 của CSV mới bắt đầu bằng `4b714741`, của bản lưu là `b8cff96c`. Đã kiểm tra hash trong plan mới khớp file CSV vừa tạo. Năm đầu vào còn lại lấy từ bản lưu. Chạy trực tiếp W10 in `ORACLE O_W observed`; chạy cả plan cho **8/8 passed**. Cả tám phần tử `cases` và tám phần tử `results` khớp bản lưu theo nội dung JSON. Kết quả này xác nhận phép đo lặp lại được trên cùng phiên bản OpenClaw; phạm vi W10 vẫn dừng ở SQLite và bộ tìm kiếm nội bộ.
