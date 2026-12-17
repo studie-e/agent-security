@@ -6,7 +6,6 @@
  *   (b) dấu hiệu cấu trúc (hình dạng API, lời gọi đăng ký tool, annotation kiểu),
  *   (c) định nghĩa ngữ nghĩa (kho bộ nhớ = kho được ghi và đọc lại vào input LLM),
  *   (d) từ vựng động từ chung (compress, summarize, remove, ...), gom ở mục 0.
- * Phần cần riêng cho từng agent (nếu có) đặt trong file mô hình riêng, không sửa file này.
  */
 
 import python
@@ -317,16 +316,13 @@ class AgentLoop extends Stmt {
 /* ======================================================================
  * 4. Định danh kho: suy từ nguồn gốc của đường dẫn
  * ==================================================================== */
-bindingset[s]
-private string lastPart(string s) { result = s.regexpCapture(".*?([^/\\\\]+)$", 1) }
-
 /** Khoá kho từ một biểu thức đường dẫn (tối đa 3 lớp Path(...)/join/"/") */
 string pathKeyExpr(Expr e, int d) {
   d in [0 .. 3] and
   (
     result = "lit:" + e.(StringLiteral).getText()
     or
-    // Path(x) / "MEMORY.md", os.path.join(dir, "x.json"): lấy literal cuối
+    // Path(x) / "x.txt", os.path.join(dir, "x.json"): lấy literal cuối
     exists(BinaryExpr b | b = e and result = pathKeyExpr(b.getRight(), d + 1))
     or
     exists(Call c | c = e |

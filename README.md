@@ -1,62 +1,67 @@
-# agent-memory-core v0.2: lõi tổng quát CodeQL(P) ⇒ {W, K, R, A}
+# Phân tích bộ nhớ agent bằng CodeQL
 
-Phần III dùng đầu ra CodeQL để sinh và chạy testcase theo cơ chế bộ nhớ của Hermes, ResearchAgent và OpenClaw. [Hướng dẫn chạy](phase3/README.md) · [Kế hoạch và kết quả từng agent](results/phase3/)
+Công cụ tìm điểm ghi (W), nén (K) và đọc (R) trong mã nguồn, sau đó dùng quy tắc để tạo kịch bản kiểm thử. Cùng một bộ sinh dùng cho mọi dự án. Tên dự án chỉ là nhãn báo cáo.
 
-    CODEQL=/path/to/codeql RAM=5000 ./run.sh <thư_mục_source_agent> out
-    # -> out/W.csv, R.csv, K.csv, Omega.csv, StoreFlow.csv, WritePaths.csv, A.json
+- `core/` chứa truy vấn CodeQL cho Python, `core-js/` cho JavaScript và TypeScript.
+- `run.py` tạo hoặc đọc cơ sở dữ liệu CodeQL, chạy truy vấn và giải mã CSV.
+- `aggregate.py` tổng hợp bằng chứng thành `A.json`. `cases.py` sinh và điều phối ca kiểm thử.
+- `tests/` chứa mã mẫu và kiểm thử hồi quy. `docs/` lưu tài liệu tham khảo cũ. Các số liệu và câu lệnh trong đó thuộc phiên bản trước.
 
-Yêu cầu: CodeQL CLI >= 2.27, Python 3. Agent Python. Với repo cỡ Hermes (~800k dòng)
-cần >= 8 GB RAM; trên máy 2 nhân / 7 GB, riêng phần cấu trúc (core/Structure.ql) chạy trong khoảng 2–3 phút.
+## Chạy phân tích
 
-## Nguyên tắc: không dùng tên riêng của agent nào
+Cần Python 3.10+ và CodeQL CLI bundle có gói ngôn ngữ tương ứng. Trên Windows cần lệnh `py` khi tạo cơ sở dữ liệu Python. Mã Python của công cụ chỉ dùng thư viện chuẩn. Công cụ tìm CodeQL theo thứ tự `--codeql`, biến môi trường `CODEQL`, thư mục `codeql/` và PATH.
 
-| Thành phần | Cách nhận diện tổng quát |
-|---|---|
-| Ghi / đọc kho | Primitive I/O: `open().write`, `FileSystemWriteAccess` của CodeQL, `Path.read_text`, `SqlExecution`, ghi qua handle trong callback (mẫu ghi nguyên tử), vector DB, biến toàn cục |
-| Vị trí l_i / l_k | **Nâng** từ primitive lên caller chừng nào đường dẫn đích còn là tham số: l_i là nơi đích ghi được quyết định |
-| Định danh kho | Khoá suy từ nguồn gốc đường dẫn: `lit:<path>`, `call:<hàm tạo path>`, `attr:<thuộc tính>`, `table:<bảng>`, `coll:<collection>`; W và R cùng khoá thì là cùng kho |
-| Kho bộ nhớ | Định nghĩa ngữ nghĩa: kho được ghi **và** được đọc lại vào input LLM (`to_llm = 1`) |
-| Lời gọi LLM | Hình dạng API: `*.completions.create`, `*.responses.create`, `*.messages.create`, `*.generate_content`, litellm, ollama; đầu vào gồm cả `*args`, `**kwargs` |
-| Tool | Decorator `@tool`…; lời gọi đăng ký có `handler/func=` kèm `name/schema=`; registry dạng dict |
-| Call graph | CodeQL + bổ sung: annotation kiểu tham số, phép gán `X.a = C(...)`, `self.m()` trong lớp, tên method duy nhất (`maxNameTargets()`) |
-| Trạng thái đối tượng | `self.X = v` ở method này chảy tới `self.X` ở method khác cùng lớp |
-| Điểm nén K | Callee có tên mang nghĩa nén **và** thực sự dẫn tới lời gọi LLM; cột `nested` đánh dấu call nằm bên trong hệ thống nén |
-| θ | Giá trị tĩnh nếu có; `dynamic` (so với `*threshold*`, `should_compress()`…); `time`; `event` (trong except); `manual` (`force=True`) |
-| Ω | Xoá vật lý (remove/unlink, DELETE, vector delete) và xoá logic (hàm động từ remove/delete/forget… ghi lại kho trong ≤ 3 bước); chỉ tính khi reachable từ entry/tool/hàm được đăng ký |
+Chạy từ thư mục gốc. Thay `tests/testagent` bằng thư mục mã nguồn cần phân tích. Dùng thư mục đầu ra mới, nằm ngoài mã nguồn.
 
-Mọi từ vựng và mô hình thư viện nằm ở mục 0 của `core/AgentCore.qll`.
-Khi một agent cần mô hình riêng, đặt nó trong file riêng; không sửa lõi.
+```powershell
+python run.py --language python --source tests/testagent --out results/demo
+python run.py --language javascript --source tests/testagent-js --out results/demo-js
+```
 
-## Hiệu năng: các lựa chọn để chạy được trên repo lớn
-- Không dùng bao đóng `calls+` trên toàn call graph; mọi quan hệ khả đạt đều có điểm xuất phát
-  (từ tool, từ loop, từ init, hoặc tổ tiên của các hàm chứa W/R/K).
-- Bước taint bổ sung hẹp (danh sách method/thuộc tính cụ thể), không lan qua mọi `obj.attr`.
-- Sink cho guard chỉ gồm guard có chi phối một lệnh ghi bộ nhớ.
+Nếu đã có cơ sở dữ liệu CodeQL, dùng `--database` thay cho `--source`. Để chỉ lấy dữ liệu cần cho bộ sinh test, thêm `--queries W K R`.
 
-## Kiểm chứng
-`testagent/` gồm `agent.py` và `store.py` (kho file dùng ghi nguyên tử, staticmethod, registry lambda,
-annotation, snapshot qua `self.X`); giá trị kỳ vọng ghi trong comment.
+```powershell
+python run.py --language python --database results/demo/db --out results/quick --queries W K R
+```
 
-## ReadPaths và guard nén
+Có thể chỉnh `--ram 6000 --threads 2`. Khi bị ngắt sau bước tạo cơ sở dữ liệu, chạy lại lệnh cũ với `--resume` để bỏ qua các truy vấn đã giải mã thành công. Chỉ dùng khi dữ liệu đầu vào chưa thay đổi. Tránh chạy hai tiến trình chung một thư mục.
 
-ReadPaths.csv liệt kê lần đọc theo gốc, call site và thao tác; iota_k chọn một nhãn theo thứ tự rebuild, session-start, continuous, on-demand, other. Nhãn dựa trên gốc và lời gọi trực tiếp, không gộp ngữ cảnh từ các caller khác; đường qua wrapper sâu có thể còn mang nhãn other.
+Trong thư mục đầu ra, mỗi truy vấn có bản nhị phân `.bqrs` và bảng `.csv`. `run-status.json` ghi bước hiện tại và thời gian từng truy vấn. `A.json` tổng hợp kho có thể liên quan, số lần đọc, ghi, nén và truy vấn còn thiếu. Bản chạy nhanh thiếu Omega và StoreFlow nên phần tổng hợp chưa đầy đủ.
 
-Guard của K chỉ xét tại điểm nén, tối đa hai mức caller và phần việc chính trong callee trực tiếp. Giá trị số phải thuộc phép so sánh có tên ngưỡng hoặc len; đây vẫn là heuristic, không suy ra được cấu hình runtime. Tên method nén cho phép tối đa ba đích khi resolve thất bại; method khác vẫn giữ một đích.
+## Sinh và chạy test
 
-KStruct.ql dùng chung Compression.qll với K.ql nhưng không import Flows hoặc tính nu_j. ReadPaths có thêm nhận diện session-start theo dominance tại call site của entry. Cột via trong ReadPaths/WritePaths hiện chỉ mô tả cạnh root_call tới operation; chuỗi rỗng là lần đọc trực tiếp tại root. Không dùng cột này để suy ra toàn bộ đường gọi chỉ có cạnh CodeQL.
+```powershell
+python cases.py generate demo --evidence-dir results/demo --out results/demo/plan.json
+python cases.py run results/demo/plan.json --evidence-dir results/demo --out results/demo/run.json
+```
 
-Chạy check-regression.ps1 với tham số Python trỏ tới interpreter để tạo database fixture, chạy truy vấn và kiểm tra CSV. check_regression.py ghi mọi khác biệt giữa hợp nhãn ReadPaths và R vào results/read-context-differences.csv. Nhãn other theo từng đường có thể cùng tồn tại với nhãn khác, trong khi R chỉ trả other nếu không có nhãn nào.
+`plan.json` chứa danh sách ca, mỗi ca có mã định danh, các dòng CSV làm căn cứ, cách chuẩn bị, điều cần kiểm tra và phép đo. Bộ sinh dùng quy tắc cố định, không gọi LLM.
 
-## Conservative structural reports
+| Bằng chứng | Ca sinh ra |
+| --- | --- |
+| W và R cùng loại kho và khoá tĩnh, R có `to_llm=1` | Ghi dữ liệu đánh dấu, đọc lại và kiểm tra dữ liệu trong đầu vào mô hình. Ví dụ `file` và `lit:notes.txt` ở cả hai dòng. |
+| R đọc tệp, có cả `named-builder-return` và `named-builder-field-write` | Kiểm tra dữ liệu tệp có đi vào trường prompt đã tạo hay không. |
+| K có `theta_j=manual` hoặc `trigger:...` | So sánh ngữ cảnh giữa hai lần chạy có và không kích hoạt nén. |
 
-K/KStruct preserve explicit trigger, reason and event string arguments as trigger:<value>; force=True takes priority as manual. Numeric and timing guards are exported separately as guard_evidence. Missing inferred thresholds are unknown, not infinity. Trigger metadata is a caller claim, not proof that the event occurred.
+Khoá động như `param:path` hoặc `unresolved:...` không đủ để ghép W và R. Trùng tên tệp hoặc bảng chỉ gợi ý cùng kho. Phạm vi truy vấn phụ thuộc ngôn ngữ và thư viện được mô hình hoá. Đây là các giả thuyết cần kiểm thử, không phải số cơ chế đã xác nhận.
 
-ReadPaths and WritePaths now exclude edges supported only by method-name coincidence, including intermediate edges. This can miss dynamic dispatch. The via column still describes only the first edge; it is not a whole-path CodeQL-only score. WritePaths exports selector and in_loop for its reported root call, not every branch in downstream functions.
+Lệnh `run` kiểm tra lại đầu vào và kế hoạch. Khi chưa cung cấp chương trình kết nối với API thật (adapter), mỗi ca có trạng thái `needs-adapter`. Để đo thực tế, chỉ định một script Python tin cậy do người kiểm thử cung cấp.
 
-SnapshotReads reports structural candidates with origin_backend, store, origin_at and field. These are not automatically included in R or A: co-location of a store read and a field assignment does not prove data dependence. R uses a dedicated read-to-LLM taint configuration. The dict.fromkeys model is restricted to the builtin API, not arbitrary user methods of that name.
-Taint fallback now also requires type/receiver evidence; name-only edges remain structural candidates for K but do not transmit taint. List/tuple starred unpack propagates content taint into the resulting container. This loses precision at container-element granularity and remains an over-approximation.
+```powershell
+python cases.py run results/demo/plan.json --evidence-dir results/demo --adapter path/to/adapter.py --out results/demo/measured.json
+```
 
-SnapshotFlow is opt-in diagnostics. Supply a headerless CSV of source locations using --external=selectedSource=<file.csv>. It reports reachable expression/return nodes and does not force an LLM classification. Runtime-generated forwarding methods using importlib/getattr are not automatically connected by matching string literals; unresolved dispatch can leave to_llm=0 even when prompt construction is reachable. A zero means not established by this analysis, not proof of absence.
-## JavaScript and TypeScript
+Script nhận một ca JSON qua stdin, chạy trên kho tạm và trả một đối tượng JSON qua stdout. Ví dụ định dạng phản hồi sau khi đo được cả ghi và đọc là `{"oracles":{"O_W":true,"O_R":true},"observations":["..."]}`. O_W kiểm tra ghi, O_R kiểm tra đọc vào đầu vào mô hình, O_K kiểm tra thay đổi ngữ cảnh do nén. Bộ chạy tin vào phép đo của adapter. Mỗi ca có tối đa 120 giây.
 
-Bộ query riêng ở core-js/ hỗ trợ Node filesystem, SQLite prepared statements và một số SDK LLM. Xem core-js/README.md để biết phạm vi, giới hạn và cách chạy run-js.ps1. Kết quả JS dùng aggregate-js.py; không đưa CSV có unknown vào aggregate.py của Python. Lambda chưa đủ dữ kiện được giữ null.
+Chỉ khi tất cả phép đo yêu cầu đều trả về `true` thì ca mới đạt. Thiếu phép đo là `incomplete`, trả về `false` hoặc lỗi là `failed`. Lệnh `run` trả mã khác 0 nếu không có ca hoặc còn ca chưa đạt. Chọn tên file JSON mới mỗi lần chạy.
+
+## Kiểm tra
+
+```powershell
+python -m unittest discover -s tests -v
+python tests/check-js.py results/demo-js
+python run.py --language python --source tests/testagent --out results/regression --queries W K R KStruct RegressionEdges ReadPaths WritePaths Omega SnapshotReads StoreFlow
+python tests/check_regression.py results/regression
+```
+
+Các tệp trong `results/` chỉ được tạo khi chạy và được Git bỏ qua. Có thể xoá cả thư mục này sau khi dùng xong.

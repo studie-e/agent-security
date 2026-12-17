@@ -1,33 +1,18 @@
-# Local CodeQL distribution, extracted databases and evaluator artifacts
+# Local tools, databases, generated evidence and test runs
 /codeql/
 /codeql.tar.gz
+/results/
+/out/
 /compile-cache/
-/out/db/
-/results/**/*cache*/
-/results/**/db/
-/results/**/*-db/
-/results/**/*_db/
-/results/**/bqrs/
 *.bqrs
 *.qlo
 *.log
 *.pid
 __pycache__/
-*.pyc
-
-# Local input snapshots and process telemetry
-/results/**/source/
-/results/forward-debug-source/
-/results/monitor/history.jsonl
-/results/monitor/latest.json
-/results/monitor/latest.txt
+*.py[cod]
+.venv/
 .env
 .env.*
 !.env.example
-/results/hermes/WritePaths.csv
-/results/hermes_v2/ReadPaths.csv
-/results/hermes_v3/ReadPaths.csv
-/results/hermes_v3_full/ReadPaths.csv
-
-/results/**/runner.lock
-/results/hermes_v4/ReadPaths.csv
+~$*
+/docs/local/
